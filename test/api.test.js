@@ -1,0 +1,150 @@
+import test, { before, after } from 'node:test'
+import assert from 'node:assert/strict'
+import request from 'supertest'
+import mongoose from 'mongoose'
+import bcrypt from 'bcrypt'
+import { createApp } from '../server/app.js'
+import { User, Application } from '../server/models.js'
+import { localMongo } from '../server/local.js'
+
+let mongo
+const secret = 'test-only-key-'.repeat(4)
+const app = createApp({ secret, dev: true, secure: false })
+const account = {
+  name: 'Test User',
+  email: 'a@example.org',
+  password: 'str0ng password',
+}
+const job = {
+  company: 'Acme',
+  role: 'Designer',
+  applied: '2026-12-01',
+  status: 'Applied',
+}
+async function register(email) {
+  const agent = request.agent(app)
+  await agent
+    .post('/api/auth/register')
+    .send({ ...account, email })
+    .expect(201)
+  return agent
+}
+before(async () => {
+  mongo = await localMongo()
+  await mongoose.connect(mongo.getUri('test'))
+  await Promise.all([User.init(), Application.init()])
+})
+after(async () => {
+  await mongoose.disconnect()
+  await mongo?.stop()
+})
+
+test('registration hashes passwords, normalizes email, protects cookie and rejects duplicates', async () => {
+  const res = await request(app)
+    .post('/api/auth/register')
+    .send({ ...account, email: 'A@example.org' })
+    .expect(201)
+  assert.equal(res.body.email, account.email)
+  assert.equal(res.body.passwordHash, undefined)
+  assert.match(res.headers['set-cookie'][0], /HttpOnly.*SameSite=Lax/)
+  const user = await User.findOne({ email: account.email }).select(
+    '+passwordHash',
+  )
+  assert.notEqual(user.passwordHash, account.password)
+  assert.ok(await bcrypt.compare(account.password, user.passwordHash))
+  await request(app).post('/api/auth/register').send(account).expect(409)
+})
+test('invalid credentials, login, session and logout', async () => {
+  const agent = request.agent(app)
+  const { email, password } = account
+  await agent
+    .post('/api/auth/login')
+    .send({ email, password: 'wrong password' })
+    .expect(401)
+  const res = await agent
+    .post('/api/auth/login')
+    .send({ email, password })
+    .expect(200)
+  await agent.get('/api/auth/me').expect(200)
+  await agent.post('/api/auth/logout').send({}).expect(204)
+  await request(app)
+    .get('/api/auth/me')
+    .set('Cookie', res.headers['set-cookie'][0].split(';')[0])
+    .expect(401)
+  await agent.get('/api/applications').expect(401)
+  await agent
+    .get('/api/applications')
+    .set('Cookie', 'hiretrack=bad.token.value')
+    .expect(401)
+})
+test('bad inputs and non-JSON writes fail safely', async () => {
+  await request(app)
+    .post('/api/auth/register')
+    .send({ ...account, password: 'x' })
+    .expect(400)
+  await request(app)
+    .post('/api/auth/register')
+    .send({ ...account, password: '🌸'.repeat(19) })
+    .expect(400)
+  await request(app).post('/api/auth/register').send('text').expect(415)
+  const agent = await register('invalid@example.org')
+  for (const fields of [
+    { company: ' ' },
+    { status: 'unknown' },
+    { applied: '2025-02-29' },
+    { link: 'javascript:alert(1)' },
+    { status: 'Interview Scheduled' },
+    { owner: 'x' },
+  ]) {
+    await agent
+      .post('/api/applications')
+      .send({ ...job, ...fields })
+      .expect(400)
+  }
+  await agent.get('/api/applications/bad').expect(404)
+})
+test('CRUD, interview changes and owner isolation', async () => {
+  const alice = await register('alice@example.org'),
+    bob = await register('bob@example.org')
+  const url = '/api/applications'
+  const { body } = await alice.post(url).send(job).expect(201)
+  const route = url + '/' + body._id
+  assert.equal(body.owner, undefined)
+  await bob.get(url).expect(200, [])
+  await bob.get(route).expect(404)
+  await bob.put(route).send(job).expect(404)
+  await bob.delete(route).send({}).expect(404)
+  const scheduled = {
+    ...job,
+    status: 'Interview Scheduled',
+    round: 'Technical interview',
+    interviewAt: '2026-12-20T16:00:00.000Z',
+    notes: 'Panel',
+  }
+  await alice.put(route).send(scheduled).expect(200)
+  const record = await alice.get(route).expect(200)
+  assert.equal(record.body.interviewAt, scheduled.interviewAt)
+  assert.equal(record.body.notes, 'Panel')
+  const changed = await alice
+    .put(route)
+    .send({ ...scheduled, status: 'Selected' })
+    .expect(200)
+  assert.equal(changed.body.interviewAt, null)
+  await alice.delete(route).send({}).expect(204)
+  await alice.get(route).expect(404)
+})
+test('sample data is isolated and expiring, and production disables demo access', async () => {
+  const demo = request.agent(app)
+  await demo.post('/api/auth/demo').send({ offset: -330 }).expect(201)
+  const { body } = await demo.get('/api/applications').expect(200)
+  assert.ok(body.length > 30)
+  assert.equal(body.filter((j) => j.interviewAt).length, 5)
+  assert.ok((await Application.findById(body[0]._id)).expiresAt)
+  await request(createApp({ secret }))
+    .get('/api/config')
+    .expect(200, { demo: false, hasSession: false })
+  await request(createApp({ secret }))
+    .post('/api/auth/demo')
+    .send({ offset: 0 })
+    .expect(401)
+})
