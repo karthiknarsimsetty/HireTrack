@@ -11,13 +11,15 @@
 
 ## Suggested prompts
 
+Choose three to five actual activities. A useful starting set is the REST API, React and testing rows below. After doing the work, summarize each activity in the README under **AI development experience**. For each one, include the specific suggestion, your independent check and its outcome. Replace the pending message only after the sessions have happened.
+
 | Topic | Prompt to try | Independent check |
 | --- | --- | --- |
 | Authentication | Review server/app.js and validation.js. Trace registration, cookie issuance and revocation. Suggest a regression test for a failure that is still uncovered. | Run npm test. Check duplicate registration, a wrong password and replay of a logged-out cookie. |
 | MongoDB | Review server/models.js and server/demo.js. Explain the owner index and TTL fields. Identify one inconsistent state the database might accept and propose a test. | Compare the schema with the Zod rules and verify a proposed change against a temporary database. |
-| REST API | Follow a PUT request through server/app.js. Could another user modify the record or inject an owner field? Propose a minimal improvement with expected HTTP codes. | Check 400 and 404 cases in test/api.test.js and run the Postman collection. |
-| React | Review src/Forms.jsx and src/main.jsx. Identify one improvement to error recovery or keyboard navigation. Explain how to demonstrate it on mobile. | Try invalid fields, the Escape key and a failed save. Recheck the browser workflow after changes. |
-| Testing and debugging | Review test/browser.mjs. Find a missing edge case involving interview time zones, a board move or CSV escaping. Suggest a small failing test before changing the implementation. | Run the new check, inspect the failure, then run npm test and npm run test:browser after any fix. |
+| REST API | Trace PUT and DELETE in server/applications.js. Explain why If-Match alone is insufficient for simultaneous writes. Propose a regression test involving a delete and an edit arriving together. | Check that the losing request cannot overwrite or recreate the record. Run npm test and inspect the stored result. |
+| React | Review src/Forms.jsx and src/useApplications.js. What happens when I edit notes in two tabs and save the older version? Suggest a small way to retain the draft during conflict recovery. | Use two tabs, save different notes and confirm the newer server record survives. Run npm run test:browser after changes. |
+| Testing and debugging | Review src/reminders.js and test/reminders.test.js. Propose a missing test involving a local midnight or a daylight saving time change. Explain how to run it in two time zones. | Run the check in both zones, inspect its result and document any fix or reason for keeping the current implementation. |
 
 ## Record actual work
 
