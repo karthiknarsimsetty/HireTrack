@@ -1,0 +1,23 @@
+services:
+  - type: web
+    name: hiretrack
+    runtime: node
+    plan: free
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "24"
+      - key: MONGODB_URI
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: SECURE_COOKIE
+        value: "true"
+      - key: TRUST_PROXY_HOPS
+        value: "1"
+      - key: ENABLE_DEMO
+        value: "false"
