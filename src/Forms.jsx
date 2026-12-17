@@ -1,5 +1,13 @@
 import { useState } from 'react'
-import { ExternalLink, Trash2, Eye, EyeOff } from 'lucide-react'
+import {
+  ExternalLink,
+  Trash2,
+  Eye,
+  EyeOff,
+  History,
+  Pencil,
+} from 'lucide-react'
+import { Timeline } from './Timeline'
 import { statuses, rounds, dayKey } from '../shared'
 import { Brand, Select, Modal } from './ui'
 import { formFields, errorText, api, today } from './utils'
@@ -108,7 +116,9 @@ function inputTime(iso) {
   return dayKey(date) + 'T' + date.toTimeString().slice(0, 5)
 }
 
-export function Editor({ item, close, save, remove, confirm }) {
+export function Editor({ item, close, save, remove, confirm, reload }) {
+  const [timeline, showTimeline] = useState(false)
+  const [stale, setStale] = useState(false)
   const [data, set] = useState(() => ({
     ...formFields(item),
     interviewAt: inputTime(item.interviewAt),
@@ -140,10 +150,12 @@ export function Editor({ item, close, save, remove, confirm }) {
               : null,
           },
           item._id,
+          item.revision,
         )
       }
       close()
     } catch (e) {
+      setStale([404, 412].includes(e.response?.status))
       setError(e.isAxiosError ? errorText(e) : e.message)
       setBusy(false)
     }
@@ -160,150 +172,181 @@ export function Editor({ item, close, save, remove, confirm }) {
         if (!busy) close()
       }}
     >
-      <form onSubmit={submit}>
-        {confirm ? (
-          <p>
-            Delete your application for <b>{item.role}</b> at{' '}
-            <b>{item.company}</b>? This also removes its reminders and notes.
-            This action is permanent.
-          </p>
-        ) : (
-          <div className="field-grid">
-            <label>
-              Company
-              <input
-                required
-                maxLength={100}
-                placeholder="Company name"
-                {...bind('company')}
-              />
-            </label>
-            <label>
-              Job role
-              <input
-                required
-                maxLength={120}
-                placeholder="Job title"
-                {...bind('role')}
-              />
-            </label>
-            <label>
-              Location
-              <input
-                maxLength={100}
-                placeholder="City or remote"
-                {...bind('location')}
-              />
-            </label>
-            <label>
-              Date applied
-              <input type="date" required max={today()} {...bind('applied')} />
-            </label>
-            <label>
-              Status
-              <Select {...bind('status')}>
-                {statuses.map((s) => (
-                  <option key={s}>{s}</option>
-                ))}
-              </Select>
-            </label>
-            <label>
-              Next deadline
-              <input type="date" {...bind('deadline')} />
-            </label>
-            {scheduled && (
-              <>
-                <label>
-                  Interview type
-                  <Select required {...bind('round')}>
-                    <option value="">Choose a round</option>
-                    {rounds.map((r) => (
-                      <option key={r}>{r}</option>
-                    ))}
-                  </Select>
-                </label>
-                <label>
-                  Interview time (local)
-                  <input
-                    required
-                    type="datetime-local"
-                    {...bind('interviewAt')}
-                  />
-                </label>
-              </>
+      {item._id && !confirm && (
+        <div className="editor-tabs">
+          <button aria-pressed={!timeline} onClick={() => showTimeline(false)}>
+            <Pencil size={15} />
+            Details
+          </button>
+          <button aria-pressed={timeline} onClick={() => showTimeline(true)}>
+            <History size={16} />
+            Timeline
+          </button>
+        </div>
+      )}
+      {timeline ? (
+        <Timeline item={item} close={close} />
+      ) : (
+        <form onSubmit={submit}>
+          {confirm ? (
+            <p>
+              Delete your application for <b>{item.role}</b> at{' '}
+              <b>{item.company}</b>? This also removes its reminders and notes.
+              This action is permanent.
+            </p>
+          ) : (
+            <div className="field-grid">
+              <label>
+                Company
+                <input
+                  required
+                  maxLength={100}
+                  placeholder="Company name"
+                  {...bind('company')}
+                />
+              </label>
+              <label>
+                Job role
+                <input
+                  required
+                  maxLength={120}
+                  placeholder="Job title"
+                  {...bind('role')}
+                />
+              </label>
+              <label>
+                Location
+                <input
+                  maxLength={100}
+                  placeholder="City or remote"
+                  {...bind('location')}
+                />
+              </label>
+              <label>
+                Date applied
+                <input
+                  type="date"
+                  required
+                  max={today()}
+                  {...bind('applied')}
+                />
+              </label>
+              <label>
+                Status
+                <Select {...bind('status')}>
+                  {statuses.map((s) => (
+                    <option key={s}>{s}</option>
+                  ))}
+                </Select>
+              </label>
+              <label>
+                Next deadline
+                <input type="date" min={data.applied} {...bind('deadline')} />
+              </label>
+              {scheduled && (
+                <>
+                  <label>
+                    Interview type
+                    <Select required {...bind('round')}>
+                      <option value="">Choose a round</option>
+                      {rounds.map((r) => (
+                        <option key={r}>{r}</option>
+                      ))}
+                    </Select>
+                  </label>
+                  <label>
+                    Interview time (local)
+                    <input
+                      required
+                      type="datetime-local"
+                      {...bind('interviewAt')}
+                    />
+                  </label>
+                </>
+              )}
+              {item.interviewAt && !scheduled && (
+                <p className="wide">
+                  Saving removes the reminder. The interview details stay in
+                  your timeline.
+                </p>
+              )}
+              <label className="wide">
+                <span>
+                  Job or meeting link{' '}
+                  {/^https?:\/\//i.test(data.link) && (
+                    <a
+                      className="text-link float-right"
+                      href={data.link}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      Open <ExternalLink size={13} className="inline" />
+                    </a>
+                  )}
+                </span>
+                <input
+                  type="url"
+                  pattern="https?://.*"
+                  placeholder="https://"
+                  maxLength={2048}
+                  {...bind('link')}
+                />
+              </label>
+              <label className="wide">
+                Notes & feedback
+                <textarea
+                  rows={3}
+                  maxLength={4000}
+                  placeholder="Recruiter details, preparation, feedback…"
+                  {...bind('notes')}
+                />
+              </label>
+            </div>
+          )}
+          {error && (
+            <p role="alert">
+              {error}{' '}
+              {stale && (
+                <button type="button" className="text-link" onClick={reload}>
+                  Reload latest
+                </button>
+              )}
+            </p>
+          )}
+          <footer>
+            {item._id && !confirm && (
+              <button
+                type="button"
+                aria-label="Delete application"
+                className="icon-btn danger mr-auto"
+                onClick={() => remove(item, true)}
+              >
+                <Trash2 size={18} />
+              </button>
             )}
-            {item.interviewAt && !scheduled && (
-              <p className="wide">
-                Saving this status will clear the scheduled interview.
-              </p>
-            )}
-            <label className="wide">
-              <span>
-                Job or meeting link{' '}
-                {/^https?:\/\//i.test(data.link) && (
-                  <a
-                    className="text-link float-right"
-                    href={data.link}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    Open <ExternalLink size={13} className="inline" />
-                  </a>
-                )}
-              </span>
-              <input
-                type="url"
-                pattern="https?://.*"
-                placeholder="https://"
-                maxLength={2048}
-                {...bind('link')}
-              />
-            </label>
-            <label className="wide">
-              Notes & feedback
-              <textarea
-                rows={3}
-                maxLength={4000}
-                placeholder="Recruiter details, preparation, feedback…"
-                {...bind('notes')}
-              />
-            </label>
-          </div>
-        )}
-        {error && <p role="alert">{error}</p>}
-        <footer>
-          {item._id && !confirm && (
             <button
               type="button"
-              aria-label="Delete application"
-              className="icon-btn danger mr-auto"
-              onClick={() => remove(item, true)}
+              className="secondary"
+              disabled={busy}
+              onClick={close}
             >
-              <Trash2 size={18} />
+              Cancel
             </button>
-          )}
-          <button
-            type="button"
-            className="secondary"
-            disabled={busy}
-            onClick={close}
-          >
-            Cancel
-          </button>
-          <button
-            className={'primary ' + (confirm ? 'red' : '')}
-            disabled={busy}
-          >
-            {busy
-              ? 'Saving…'
-              : confirm
-                ? 'Delete'
-                : item._id
-                  ? 'Save changes'
-                  : 'Add application'}
-          </button>
-        </footer>
-      </form>
+            <button
+              className={'primary ' + (confirm ? 'red' : '')}
+              disabled={busy || stale}
+            >
+              {busy
+                ? 'Saving…'
+                : confirm
+                  ? 'Delete'
+                  : item._id
+                    ? 'Save changes'
+                    : 'Add application'}
+            </button>
+          </footer>
+        </form>
+      )}
     </Modal>
   )
 }

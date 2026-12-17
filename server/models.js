@@ -11,6 +11,15 @@ const user = new mongoose.Schema(
   },
   { timestamps: true },
 )
+const milestone = new mongoose.Schema(
+  {
+    status: { type: String, required: true, enum: statuses },
+    round: { type: String, enum: [...rounds, ''], default: '' },
+    interviewAt: { type: Date, default: null },
+    at: { type: Date, required: true },
+  },
+  { _id: false },
+)
 const application = new mongoose.Schema(
   {
     owner: {
@@ -34,6 +43,7 @@ const application = new mongoose.Schema(
     deadline: { type: String, default: '' },
     link: { type: String, default: '' },
     notes: { type: String, default: '' },
+    history: [milestone],
     expiresAt: { type: Date, expires: 0 },
   },
   { timestamps: true },

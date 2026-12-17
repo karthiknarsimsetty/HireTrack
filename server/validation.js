@@ -38,6 +38,12 @@ export const job = z
     round: z.enum([...rounds, '']).default(''),
   })
   .superRefine((value, ctx) => {
+    if (value.deadline && value.deadline < value.applied) {
+      ctx.addIssue({
+        code: 'custom',
+        message: 'The next deadline cannot be before the application date.',
+      })
+    }
     if (value.status === statuses[2] && (!value.interviewAt || !value.round)) {
       ctx.addIssue({
         code: 'custom',

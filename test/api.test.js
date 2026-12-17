@@ -95,6 +95,9 @@ test('bad inputs and non-JSON writes fail safely', async () => {
     { link: 'javascript:alert(1)' },
     { status: 'Interview Scheduled' },
     { owner: 'x' },
+    { history: [] },
+    { revision: 1 },
+    { deadline: '2026-11-30' },
   ]) {
     await agent
       .post('/api/applications')
@@ -121,16 +124,18 @@ test('CRUD, interview changes and owner isolation', async () => {
     interviewAt: '2026-12-20T16:00:00.000Z',
     notes: 'Panel',
   }
-  await alice.put(route).send(scheduled).expect(200)
+  await alice.put(route).set('If-Match', '"0"').send(scheduled).expect(200)
   const record = await alice.get(route).expect(200)
   assert.equal(record.body.interviewAt, scheduled.interviewAt)
   assert.equal(record.body.notes, 'Panel')
   const changed = await alice
     .put(route)
+    .set('If-Match', '"1"')
     .send({ ...scheduled, status: 'Selected' })
     .expect(200)
   assert.equal(changed.body.interviewAt, null)
-  await alice.delete(route).send({}).expect(204)
+  assert.equal(changed.body.history[1].interviewAt, scheduled.interviewAt)
+  await alice.delete(route).set('If-Match', '"2"').send({}).expect(204)
   await alice.get(route).expect(404)
 })
 test('sample data is isolated and expiring, and production disables demo access', async () => {
@@ -147,4 +152,82 @@ test('sample data is isolated and expiring, and production disables demo access'
     .post('/api/auth/demo')
     .send({ offset: 0 })
     .expect(401)
+})
+
+test('the timeline preserves reschedules and skips changes to private notes', async () => {
+  const agent = await register('history@example.org')
+  const url = '/api/applications'
+  const created = await agent.post(url).send(job).expect(201)
+  const route = url + '/' + created.body._id
+  let etag = created.headers.etag
+  const change = async (fields) => {
+    const response = await agent
+      .put(route)
+      .set('If-Match', etag)
+      .send(fields)
+      .expect(200)
+    etag = response.headers.etag
+    return response.body
+  }
+  const first = {
+    ...job,
+    status: 'Interview Scheduled',
+    round: 'Recruiter call',
+    interviewAt: '2030-02-10T08:00:00.000Z',
+  }
+  const next = { ...first, interviewAt: '2030-02-11T09:00:00.000Z' }
+  await change(first)
+  await change({ ...first, notes: 'private notes' })
+  await change(next)
+  await change({ ...job, status: 'Selected' })
+  const { body } = await agent.get(route).expect(200)
+  assert.equal(body.revision, 4)
+  assert.deepEqual(
+    body.history.map((h) => h.status),
+    ['Applied', 'Interview Scheduled', 'Interview Scheduled', 'Selected'],
+  )
+  assert.deepEqual(
+    body.history.map((h) => h.interviewAt),
+    [null, first.interviewAt, next.interviewAt, null],
+  )
+  assert.ok(body.history.every((h) => !('notes' in h)))
+  assert.equal(body.interviewAt, null)
+})
+
+test('two concurrent edits have one winner and a stale delete cannot remove it', async () => {
+  const agent = await register('tabs@example.org')
+  const created = await agent.post('/api/applications').send(job).expect(201)
+  const url = '/api/applications/' + created.body._id
+  const etag = created.headers.etag
+  await agent.put(url).send(job).expect(428)
+  await agent.delete(url).send({}).expect(428)
+  const responses = await Promise.all(
+    ['Online Assessment', 'Selected'].map((status) =>
+      agent
+        .put(url)
+        .set('If-Match', etag)
+        .send({ ...job, status }),
+    ),
+  )
+  assert.deepEqual(responses.map((r) => r.status).sort(), [200, 412])
+  await agent.delete(url).set('If-Match', etag).send({}).expect(412)
+  const winner = responses.find((r) => r.status === 200)
+  const current = await agent.get(url).expect(200)
+  assert.deepEqual(current.body, winner.body)
+  assert.equal(current.body.history.length, 2)
+})
+
+test('demo records from before timeline tracking keep their original appointment', async () => {
+  const agent = request.agent(app)
+  await agent.post('/api/auth/demo').send({ offset: 0 }).expect(201)
+  const { body } = await agent.get('/api/applications')
+  const original = body.find((j) => j.interviewAt)
+  const { body: changed } = await agent
+    .put('/api/applications/' + original._id)
+    .set('If-Match', '"0"')
+    .send({ ...job, status: 'Rejected' })
+    .expect(200)
+  assert.equal(changed.history[0].interviewAt, original.interviewAt)
+  assert.equal(changed.history[0].at, original.updatedAt)
+  assert.equal(changed.history[1].status, 'Rejected')
 })

@@ -90,7 +90,8 @@
             "type": "text/javascript",
             "exec": [
               "pm.test(\"Status 201\", () => pm.response.to.have.status(201))",
-              "pm.variables.set('id', pm.response.json()._id)"
+              "pm.variables.set('id', pm.response.json()._id)",
+              "pm.variables.set('revision', pm.response.json().revision)"
             ]
           }
         }
@@ -143,6 +144,10 @@
           {
             "key": "Content-Type",
             "value": "application/json"
+          },
+          {
+            "key": "If-Match",
+            "value": "\"{{revision}}\""
           }
         ],
         "body": {
@@ -156,7 +161,9 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test(\"Status 200\", () => pm.response.to.have.status(200))"
+              "pm.test(\"Status 200\", () => pm.response.to.have.status(200))",
+              "pm.variables.set('revision', pm.response.json().revision)",
+              "pm.test('Appointment saved in timeline', () => pm.expect(pm.response.json().history[1].round).to.eql('Technical interview'))"
             ]
           }
         }
@@ -171,6 +178,10 @@
           {
             "key": "Content-Type",
             "value": "application/json"
+          },
+          {
+            "key": "If-Match",
+            "value": "\"{{revision}}\""
           }
         ],
         "body": {

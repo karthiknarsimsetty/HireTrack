@@ -16,7 +16,13 @@ import { statuses } from '../shared'
 import { Badge, Logo, ViewAll, Empty, Popup, Select } from './ui'
 import { dateLabel, formFields, exportCsv } from './utils'
 
-export function JobsTable({ jobs, edit, remove, recent = false }) {
+export function JobsTable({
+  jobs,
+  edit,
+  remove,
+  recent = false,
+  deadlines = false,
+}) {
   return (
     <section className="panel applications">
       {recent && (
@@ -41,7 +47,7 @@ export function JobsTable({ jobs, edit, remove, recent = false }) {
                 'Company',
                 'Job role',
                 'Location',
-                'Date applied',
+                deadlines ? 'Next deadline' : 'Date applied',
                 'Status',
                 '',
               ].map((h) => (
@@ -60,7 +66,13 @@ export function JobsTable({ jobs, edit, remove, recent = false }) {
                 </td>
                 <td>{job.role}</td>
                 <td>{job.location || '—'}</td>
-                <td>{dateLabel(job.applied, true)}</td>
+                <td>
+                  {deadlines
+                    ? job.deadline
+                      ? dateLabel(job.deadline, true)
+                      : '—'
+                    : dateLabel(job.applied, true)}
+                </td>
                 <td>
                   <Badge status={job.status} />
                 </td>
@@ -108,7 +120,7 @@ function Board({ jobs, save, edit }) {
     const moved = { ...job, status }
     if (status === statuses[2]) edit(moved)
     else if (job.interviewAt) edit(moved)
-    else save(formFields(moved), job._id).catch(() => {})
+    else save(formFields(moved), job._id, job.revision).catch(() => {})
   }
   return (
     <div className="board">
@@ -234,6 +246,7 @@ export function Applications({ jobs, edit, remove, save, initial }) {
       ) : (
         <JobsTable
           jobs={found.slice(current * 10, current * 10 + 10)}
+          deadlines={sort === 'Deadline'}
           edit={edit}
           remove={remove}
         />

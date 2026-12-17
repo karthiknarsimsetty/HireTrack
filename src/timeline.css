@@ -1,0 +1,118 @@
+.editor-tabs {
+  display: flex;
+  border-bottom: 1px solid var(--line);
+  gap: 24px;
+  padding: 0 24px;
+}
+.editor-tabs button {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 44px;
+  border-bottom: 2px solid transparent;
+  color: var(--muted);
+  font-weight: 560;
+  font-size: 13px;
+}
+.editor-tabs button[aria-pressed='true'] {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+.history {
+  padding: 22px 24px;
+}
+.history-company,
+.history-line,
+.history-meeting {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.history-company {
+  overflow-wrap: anywhere;
+}
+.history h3 {
+  font-size: 16px;
+  font-weight: 650;
+}
+.history p,
+.history time {
+  font-size: 12px;
+  color: var(--muted);
+}
+.history ol {
+  margin: 24px 0 0 6px;
+}
+.history li {
+  position: relative;
+  padding: 0 0 23px 23px;
+}
+.history li:not(:last-child):before {
+  content: '';
+  position: absolute;
+  background: var(--line);
+  width: 2px;
+  inset: 12px auto -12px 0;
+}
+.history li:last-child {
+  padding-bottom: 0;
+}
+.history-marker {
+  display: grid;
+  place-items: center;
+  color: white;
+  position: absolute;
+  top: 8px;
+  left: -4px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--panel);
+  border: 2px solid var(--muted);
+}
+.history li:first-child .history-marker {
+  top: 4px;
+  left: -8px;
+  background: var(--primary);
+  width: 18px;
+  height: 18px;
+  border: 0;
+  box-shadow: 0 0 0 4px var(--tint);
+}
+.history-line {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.history-meeting {
+  margin-top: 10px;
+  font-size: 13px;
+  background: var(--hover);
+  padding: 12px 15px;
+  border-radius: 9px;
+}
+.history-meeting svg {
+  color: var(--primary);
+}
+.history-meeting strong {
+  font-weight: 600;
+}
+.history-meeting p {
+  margin-top: 2px;
+}
+@media (max-width: 570px) {
+  .editor-tabs {
+    padding: 0 16px;
+  }
+  .history {
+    padding: 18px 16px;
+  }
+  .history-line {
+    flex-direction: column;
+    align-items: start;
+  }
+  .history-meeting {
+    padding: 10px;
+    gap: 8px;
+  }
+}

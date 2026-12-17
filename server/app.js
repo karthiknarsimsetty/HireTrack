@@ -6,16 +6,17 @@ import cookies from 'cookie-parser'
 import bcrypt from 'bcrypt'
 import jwt from 'jsonwebtoken'
 import { z } from 'zod'
-import { User, Application, Revocation } from './models.js'
+import { User, Revocation } from './models.js'
+import { applications } from './applications.js'
 import { createDemo } from './demo.js'
-import { registration, login, job } from './validation.js'
+import { registration, login } from './validation.js'
 
 const profile = ({ name, email, demo }) => ({
   name,
   email: demo ? '' : email,
   demo,
 })
-const publicJob = '-owner -expiresAt -__v'
+
 const fail = (res, status, message) => res.status(status).json({ message })
 
 export function createApp({ secret, dev = false, secure = true }) {
@@ -115,48 +116,7 @@ export function createApp({ secret, dev = false, secure = true }) {
     next()
   })
   api.get('/auth/me', (req, res) => res.json(profile(req.user)))
-  api.get('/applications', async (req, res) => {
-    res.json(
-      await Application.find({ owner: req.user.id })
-        .sort({ applied: -1, _id: -1 })
-        .select(publicJob),
-    )
-  })
-  api.post('/applications', async (req, res) => {
-    const record = await Application.create({
-      ...job.parse(req.body),
-      owner: req.user.id,
-      expiresAt: req.user.expiresAt,
-    })
-    res
-      .status(201)
-      .json(await Application.findById(record.id).select(publicJob))
-  })
-  const missing = (res) => fail(res, 404, 'Application not found.')
-  api.param('id', (req, res, next, id) => {
-    if (!/^[a-f0-9]{24}$/i.test(id)) return missing(res)
-    req.filter = { owner: req.user.id, _id: id }
-    next()
-  })
-  api.get('/applications/:id', async (req, res) => {
-    const record = await Application.findOne(req.filter).select(publicJob)
-    if (!record) return missing(res)
-    res.json(record)
-  })
-  api.put('/applications/:id', async (req, res) => {
-    const record = await Application.findOneAndUpdate(
-      req.filter,
-      { $set: job.parse(req.body) },
-      { returnDocument: 'after', runValidators: true },
-    ).select(publicJob)
-    if (!record) return missing(res)
-    res.json(record)
-  })
-  api.delete('/applications/:id', async (req, res) => {
-    const result = await Application.deleteOne(req.filter)
-    if (!result.deletedCount) return missing(res)
-    res.sendStatus(204)
-  })
+  api.use('/applications', applications)
   api.use((req, res) => fail(res, 404, 'Endpoint not found.'))
   api.use((err, req, res, next) => {
     if (err instanceof z.ZodError) return fail(res, 400, err.issues[0].message)

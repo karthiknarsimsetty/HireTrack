@@ -18,16 +18,9 @@ import {
 import '@fontsource-variable/inter'
 import './style.css'
 import './responsive.css'
-import { statuses, shiftDay } from '../shared'
-import {
-  api,
-  errorText,
-  upcoming,
-  when,
-  timeLabel,
-  today,
-  dateLabel,
-} from './utils'
+import { statuses } from '../shared'
+import { api, errorText, upcoming } from './utils'
+import { remindersFor } from './reminders'
 import { Brand, Popup, Empty } from './ui'
 import { Editor, Auth } from './Forms'
 import { JobsTable, Applications } from './Applications'
@@ -81,14 +74,18 @@ function Topbar({ user, page, reminders, edit, exit, reset }) {
             active={!!reminders.length}
             trigger={<Bell size={20} />}
           >
-            <h3>Next 7 days</h3>
+            <h3>
+              {reminders.some((r) => r.overdue)
+                ? 'Overdue & next 7 days'
+                : 'Next 7 days'}
+            </h3>
             {!reminders.length && <p>No upcoming reminders.</p>}
-            {reminders.map(({ job, text }, i) => (
+            {reminders.map(({ job, text, overdue }, i) => (
               <button key={i} onClick={() => edit(job)}>
                 <Clock3 />
                 <span>
-                  <b>{job.company}</b>
-                  <small>{text}</small>
+                  <b>{job.company}</b> · {job.role}
+                  <small className={overdue ? 'danger' : ''}>{text}</small>
                 </span>
               </button>
             ))}
@@ -183,11 +180,13 @@ function Workspace({ user, leave }) {
       report(e)
     }
   }
-  async function save(payload, id) {
+  async function save(payload, id, revision) {
     try {
       const url = '/applications'
       const { data } = await (id
-        ? api.put(url + '/' + id, payload)
+        ? api.put(url + '/' + id, payload, {
+            headers: { 'If-Match': '"' + revision + '"' },
+          })
         : api.post(url, payload))
       setJobs((old) =>
         [data, ...old.filter((j) => j._id !== id)].sort(
@@ -208,7 +207,10 @@ function Workspace({ user, leave }) {
       return
     }
     try {
-      await api.delete('/applications/' + item._id, { data: {} })
+      await api.delete('/applications/' + item._id, {
+        data: {},
+        headers: { 'If-Match': '"' + item.revision + '"' },
+      })
       setJobs((old) => old.filter((j) => j._id !== item._id))
       message('Application deleted')
     } catch (e) {
@@ -224,20 +226,7 @@ function Workspace({ user, leave }) {
   const past = (jobs || [])
     .filter((j) => j.interviewAt && Date.parse(j.interviewAt) < now)
     .sort((a, b) => b.interviewAt.localeCompare(a.interviewAt))
-  const reminders = interviews
-    .filter((j) => Date.parse(j.interviewAt) < now + 7 * 86400000)
-    .map((job) => ({
-      job,
-      text: when(job.interviewAt) + ' · ' + timeLabel(job.interviewAt),
-    }))
-  for (const job of jobs || [])
-    if (
-      job.deadline &&
-      job.deadline >= today() &&
-      job.deadline <= shiftDay(today(), 6) &&
-      !statuses.slice(3).includes(job.status)
-    )
-      reminders.push({ job, text: 'Deadline · ' + dateLabel(job.deadline) })
+  const reminders = remindersFor(jobs || [], now)
   const sub = {
     dashboard: 'Here’s an overview of your job search.',
     applications: 'Manage your applications and track their progress.',
@@ -376,6 +365,10 @@ function Workspace({ user, leave }) {
         <Editor
           key={String(dialog.confirm)}
           {...dialog}
+          reload={() => {
+            open(null)
+            load()
+          }}
           close={() => open(null)}
           save={save}
           remove={remove}

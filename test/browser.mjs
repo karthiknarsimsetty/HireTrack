@@ -9,7 +9,10 @@ import { createApp } from '../server/app.js'
 import { localMongo } from '../server/local.js'
 const app = createApp({ secret: randomUUID(), dev: true, secure: false })
 app.use(express.static('dist'))
-const browser = await chromium.launch({ channel: 'chrome', headless: true })
+const browser = await chromium.launch({
+  channel: process.env.USE_BUNDLED_CHROMIUM === 'true' ? undefined : 'chrome',
+  headless: true,
+})
 let mongo, server
 const page = await browser.newPage({ viewport: { width: 1366, height: 768 } })
 page.setDefaultTimeout(5000)
@@ -102,6 +105,37 @@ try {
     .dragTo(page.locator('.board section').first())
   await page.locator('.board section').first().locator('button').waitFor()
   await click('List')
+  await page.locator('.company').click()
+  await click('Timeline')
+  const timeline = page.getByRole('list', { name: 'Application timeline' })
+  assert.equal(await timeline.getByRole('listitem').count(), 4)
+  await timeline.getByText('Hiring manager').waitFor()
+  await click('Done')
+  console.log('PASS stored interview history after two board moves')
+  await page.locator('.company').click()
+  const endpoint = new URL('/api/applications', page.url()).href
+  const [existing] = await (await page.request.get(endpoint)).json()
+  const update = await page.request.put(endpoint + '/' + existing._id, {
+    headers: { 'If-Match': '"' + existing.revision + '"' },
+    data: {
+      company: existing.company,
+      role: existing.role,
+      applied: existing.applied,
+      status: existing.status,
+      notes: 'Newer tab',
+    },
+  })
+  assert.equal(update.status(), 200)
+  await field('notes').fill('Older tab')
+  await click('Save changes')
+  await page.getByText(/changed in another tab/).waitFor()
+  assert.equal(await field('notes').inputValue(), 'Older tab')
+  await click('Reload latest')
+  await page.waitForSelector('dialog', { state: 'detached' })
+  await page.locator('.company').click()
+  assert.equal(await field('notes').inputValue(), 'Newer tab')
+  await click('Cancel')
+  console.log('PASS stale tab warning and reload')
   console.log('PASS login, search, CSV, drag and drop')
   for (const width of [320, 375, 390, 768, 820, 980, 1280]) {
     await page.setViewportSize({ width, height: 780 })
