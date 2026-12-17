@@ -1,159 +1,27 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import {
-  LayoutDashboard,
-  BriefcaseBusiness,
-  CalendarDays,
-  ChartNoAxesCombined,
-  Moon,
-  Sun,
-  Bell,
-  ChevronDown,
-  Plus,
-  LogOut,
-  UserPlus,
-  Clock3,
-  CheckCircle2,
-} from 'lucide-react'
 import '@fontsource-variable/inter'
 import './style.css'
 import './responsive.css'
 import { statuses } from '../shared'
 import { api, errorText, upcoming } from './utils'
 import { remindersFor } from './reminders'
-import { Brand, Popup, Empty } from './ui'
+import { Topbar, pages, currentPage } from './Topbar'
+import { Plus, CheckCircle2 } from 'lucide-react'
+import { useApplications } from './useApplications'
+import { Brand, Empty } from './ui'
 import { Editor, Auth } from './Forms'
 import { JobsTable, Applications } from './Applications'
 import { Appointments } from './Appointments'
 const Insights = lazy(() => import('./Insights'))
 
-const pages = {
-  dashboard: ['Dashboard', LayoutDashboard],
-  applications: ['Applications', BriefcaseBusiness],
-  interviews: ['Interviews', CalendarDays],
-  analytics: ['Analytics', ChartNoAxesCombined],
-}
-const currentPage = () =>
-  Object.hasOwn(pages, location.hash.slice(1))
-    ? location.hash.slice(1)
-    : 'dashboard'
-function Topbar({ user, page, reminders, edit, exit, reset }) {
-  const [dark, theme] = useState(localStorage.theme === 'dark')
-  useEffect(() => {
-    document.documentElement.classList.toggle('dark', dark)
-    localStorage.theme = dark ? 'dark' : 'light'
-  }, [dark])
-  return (
-    <div className="top">
-      <div className="wrap toolbar">
-        <Brand />
-        <nav>
-          {Object.entries(pages).map(([key, [label, Icon]]) => (
-            <a
-              href={'#' + key}
-              onClick={reset}
-              aria-current={key === page ? 'page' : undefined}
-              key={key}
-            >
-              <Icon size={18} />
-              {label}
-            </a>
-          ))}
-        </nav>
-        <div className="user-tools">
-          <button
-            className="icon-btn"
-            aria-label={dark ? 'Light mode' : 'Dark mode'}
-            onClick={() => theme(!dark)}
-          >
-            {dark ? <Sun size={20} /> : <Moon size={20} />}
-          </button>
-          <Popup
-            label="Reminders"
-            className="reminders"
-            active={!!reminders.length}
-            trigger={<Bell size={20} />}
-          >
-            <h3>
-              {reminders.some((r) => r.overdue)
-                ? 'Overdue & next 7 days'
-                : 'Next 7 days'}
-            </h3>
-            {!reminders.length && <p>No upcoming reminders.</p>}
-            {reminders.map(({ job, text, overdue }, i) => (
-              <button key={i} onClick={() => edit(job)}>
-                <Clock3 />
-                <span>
-                  <b>{job.company}</b> · {job.role}
-                  <small className={overdue ? 'danger' : ''}>{text}</small>
-                </span>
-              </button>
-            ))}
-          </Popup>
-          <span className="separator" />
-          <Popup
-            label="Account"
-            className="account"
-            trigger={
-              <>
-                <span className="avatar">
-                  {user.name
-                    .split(/\s+/)
-                    .slice(0, 2)
-                    .map((s) => s[0])
-                    .join('')
-                    .toUpperCase()}
-                </span>
-                <ChevronDown size={15} />
-              </>
-            }
-          >
-            <h3>{user.name}</h3>
-            <p>
-              {user.demo
-                ? 'Sample workspace · expires in 24 hours'
-                : user.email}
-            </p>
-            {user.demo && (
-              <button onClick={() => exit('register')}>
-                <UserPlus />
-                Create account
-              </button>
-            )}
-            <button onClick={() => exit('login')}>
-              <LogOut />
-              {user.demo ? 'Sign in' : 'Sign out'}
-            </button>
-          </Popup>
-        </div>
-      </div>
-    </div>
-  )
-}
-
 function Workspace({ user, leave }) {
   const [page, setPage] = useState(currentPage),
-    [filter, setFilter] = useState(''),
-    [jobs, setJobs] = useState(null),
-    [error, setError] = useState('')
-  const [dialog, open] = useState(null),
-    [toast, message] = useState(''),
-    [now, tick] = useState(Date.now)
-  const edit = (item = {}) => open({ item })
-  const report = (e) => {
-    if (e.response?.status === 401) leave('login')
-    else setError(errorText(e))
-  }
-  const load = async () => {
-    setError('')
-    try {
-      setJobs((await api.get('/applications')).data)
-    } catch (e) {
-      report(e)
-    }
-  }
+    [filter, setFilter] = useState('')
+  const { jobs, error, dialog, toast, open, edit, load, exit, save, remove } =
+    useApplications(leave)
+  const [now, tick] = useState(Date.now)
   useEffect(() => {
-    load()
     const change = () => {
       setPage(currentPage())
       open(null)
@@ -166,58 +34,6 @@ function Workspace({ user, leave }) {
       clearInterval(timer)
     }
   }, [])
-  useEffect(() => {
-    if (toast) {
-      const id = setTimeout(() => message(''), 2600)
-      return () => clearTimeout(id)
-    }
-  }, [toast])
-  async function exit(mode) {
-    try {
-      await api.post('/auth/logout', {})
-      leave(mode)
-    } catch (e) {
-      report(e)
-    }
-  }
-  async function save(payload, id, revision) {
-    try {
-      const url = '/applications'
-      const { data } = await (id
-        ? api.put(url + '/' + id, payload, {
-            headers: { 'If-Match': '"' + revision + '"' },
-          })
-        : api.post(url, payload))
-      setJobs((old) =>
-        [data, ...old.filter((j) => j._id !== id)].sort(
-          (a, b) =>
-            b.applied.localeCompare(a.applied) || b._id.localeCompare(a._id),
-        ),
-      )
-      setError('')
-      message(id ? 'Application updated' : 'Application added')
-    } catch (e) {
-      if (!dialog || e.response?.status === 401) report(e)
-      throw e
-    }
-  }
-  async function remove(item, confirm = false) {
-    if (confirm) {
-      open({ item, confirm })
-      return
-    }
-    try {
-      await api.delete('/applications/' + item._id, {
-        data: {},
-        headers: { 'If-Match': '"' + item.revision + '"' },
-      })
-      setJobs((old) => old.filter((j) => j._id !== item._id))
-      message('Application deleted')
-    } catch (e) {
-      if (e.response?.status === 401) report(e)
-      throw e
-    }
-  }
   function showStatus(value) {
     setFilter(value)
     location.hash = 'applications'
