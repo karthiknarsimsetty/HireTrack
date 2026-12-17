@@ -31,6 +31,12 @@ export const job = z
     applied: z.iso.date(),
     deadline: z.union([z.iso.date(), z.literal('')]).default(''),
     notes: z.string().trim().max(4000).default(''),
+    salary: z.string().trim().max(100).default(''),
+    description: z.string().trim().max(5000).default(''),
+    resumeId: z
+      .union([z.string().regex(/^[a-f0-9]{24}$/), z.literal('')])
+      .default(''),
+    lastContact: z.union([z.iso.date(), z.literal('')]).default(''),
     link: z
       .union([z.url({ protocol: /^https?$/ }).max(2048), z.literal('')])
       .default(''),
@@ -38,6 +44,12 @@ export const job = z
     round: z.enum([...rounds, '']).default(''),
   })
   .superRefine((value, ctx) => {
+    if (value.lastContact && value.lastContact < value.applied) {
+      ctx.addIssue({
+        code: 'custom',
+        message: 'Last contact cannot be before the application date.',
+      })
+    }
     if (value.deadline && value.deadline < value.applied) {
       ctx.addIssue({
         code: 'custom',

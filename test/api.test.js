@@ -231,3 +231,71 @@ test('demo records from before timeline tracking keep their original appointment
   assert.equal(changed.history[0].at, original.updatedAt)
   assert.equal(changed.history[1].status, 'Rejected')
 })
+
+test('weekly goals persist per account with integer limits', async () => {
+  const user = await register('goals@example.org')
+  await user.put('/api/goal').send({ weeklyGoal: 0 }).expect(400)
+  await user.put('/api/goal').send({ weeklyGoal: 3.5 }).expect(400)
+  await user.put('/api/goal').send({ weeklyGoal: 18 }).expect(200)
+  assert.equal((await user.get('/api/auth/me')).body.weeklyGoal, 18)
+  const secondary = createApp({
+    secret,
+    secure: false,
+    cookieName: 'hiretrack_5174',
+  })
+  const session = await user
+    .post('/api/auth/login')
+    .send({ email: 'goals@example.org', password: account.password })
+    .expect(200)
+  await request(secondary)
+    .get('/api/auth/me')
+    .set('Cookie', session.headers['set-cookie'][0].split(';')[0])
+    .expect(401)
+})
+
+test('PDFs stay private, cannot be attached by another user and detach on deletion', async () => {
+  const alice = await register('files@example.org'),
+    bob = await register('files2@example.org')
+  const pdf = Buffer.from(
+    '%PDF-1.7\n1 0 obj\n<</Type /Catalog>>\nendobj\n%%EOF',
+  )
+  const url = '/api/resumes'
+  const send = (content) =>
+    alice
+      .post(url + '?name=designer.pdf')
+      .type('application/pdf')
+      .send(content)
+  await request(app).get(url).expect(401)
+  await send(Buffer.from('wrong')).expect(400)
+  await send(Buffer.alloc(2097153)).expect(413)
+  const file = (await send(pdf).expect(201)).body
+  assert.equal(file.content, undefined)
+  const link = url + '/' + file._id
+  await bob.get(url).expect(200, [])
+  await bob.get(link).expect(404)
+  await bob.delete(link).send({}).expect(404)
+  const fields = {
+    ...job,
+    resumeId: file._id,
+    salary: '6 LPA',
+    description: 'Product team',
+  }
+  await bob.post('/api/applications').send(fields).expect(400)
+  const record = (
+    await alice.post('/api/applications').send(fields).expect(201)
+  ).body
+  assert.equal(record.resumeId, file._id)
+  const download = await alice.get(link).expect(200)
+  assert.match(download.headers['content-disposition'], /^attachment/)
+  assert.deepEqual(download.body, pdf)
+  const list = await alice.get(url).expect(200)
+  assert.equal(list.body[0].content, undefined)
+  await alice.delete(link).send({}).expect(204)
+  await alice.get(link).expect(404)
+  const detached = await alice
+    .get('/api/applications/' + record._id)
+    .expect(200)
+  assert.equal(detached.body.resumeId, '')
+  assert.equal(detached.body.revision, 1)
+  assert.equal(detached.body.description, fields.description)
+})

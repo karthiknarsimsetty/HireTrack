@@ -173,7 +173,7 @@ export function Applications({ jobs, edit, remove, save, initial }) {
   const found = jobs.filter(
     (j) =>
       (!status || j.status === status) &&
-      [j.company, j.role, j.location, j.notes]
+      [j.company, j.role, j.location, j.notes, j.salary, j.description]
         .join(' ')
         .toLowerCase()
         .includes(search.toLowerCase().trim()),

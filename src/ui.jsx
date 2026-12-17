@@ -3,9 +3,9 @@ import { ArrowRight, X, Inbox, ChevronDown } from 'lucide-react'
 import icons from './icons.json'
 import { statuses } from '../shared'
 
-export function Brand() {
+export function Brand({ home = false }) {
   return (
-    <a className="brand" href="#dashboard">
+    <a className="brand" href={home ? '#home' : '#dashboard'}>
       <img width="36" height="36" src="/mark.svg" alt="" />
       HireTrack
     </a>

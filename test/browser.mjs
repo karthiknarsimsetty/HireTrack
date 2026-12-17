@@ -7,7 +7,11 @@ import express from 'express'
 import mongoose from 'mongoose'
 import { createApp } from '../server/app.js'
 import { localMongo } from '../server/local.js'
-const app = createApp({ secret: randomUUID(), dev: true, secure: false })
+const app = createApp({
+  secret: randomUUID(),
+  demoEnabled: true,
+  secure: false,
+})
 app.use(express.static('dist'))
 const browser = await chromium.launch({
   channel: process.env.USE_BUNDLED_CHROMIUM === 'true' ? undefined : 'chrome',
@@ -40,13 +44,46 @@ try {
   server = app.listen(0, '127.0.0.1')
   await once(server, 'listening')
   await page.goto('http://127.0.0.1:' + server.address().port)
+  await nav('Sign in')
+  await nav('Back to home')
+  await click('Try demo')
   await page.locator('.company').first().waitFor({ timeout: 15000 })
+  await click('Account')
+  await click('Use sidebar')
+  await click('Collapse sidebar')
+  await click('Expand sidebar')
+  await click('Account')
+  await click('Use top navigation')
   await click('Dark mode')
   await page.selectOption('[aria-label="Activity period"]', '30')
   await click('Reminders')
   await page.getByText('Next 7 days').waitFor()
   await click('Reminders')
   await nav('Analytics')
+  await click('Edit weekly goal')
+  await field('goal').fill('17')
+  await click('Save goal')
+  await page.getByText(/\/ 17$/).waitFor()
+  await page.reload()
+  await page.getByText(/\/ 17$/).waitFor()
+  await page.locator('.follow button').first().click()
+  await field('lastContact').fill(
+    await field('lastContact').getAttribute('max'),
+  )
+  const countBefore = await page.locator('.follow button').count()
+  await save()
+  assert.equal(await page.locator('.follow button').count(), countBefore - 1)
+  await nav('Interviews')
+  await click('Next month')
+  await click('Previous month')
+  await click('Today')
+  await page.locator('.calendar-day .secondary').click()
+  assert.ok((await field('interviewAt').inputValue()).endsWith('T10:00'))
+  await click('Cancel')
+  await nav('Analytics')
+  console.log(
+    'PASS landing page, persisted goal, follow-up actions and calendar navigation',
+  )
   await page.locator('.breakdown button').last().click()
   assert.equal(await page.locator('tbody tr').count(), 9)
   await click('Light mode')
@@ -57,6 +94,17 @@ try {
   await field('password').fill(pass)
   await click('Create account')
   await page.getByText('No applications yet').waitFor()
+  await nav('Résumés')
+  const pdf = await page.pdf({ pageRanges: '1' })
+  await page
+    .locator('input[type=file]')
+    .setInputFiles({
+      name: 'Sample.pdf',
+      mimeType: 'application/pdf',
+      buffer: pdf,
+    })
+  await page.getByText('Sample.pdf', { exact: true }).waitFor()
+  await nav('Dashboard')
   console.log(
     'PASS demo, chart range, filter, theme, reminders and registration',
   )
@@ -64,10 +112,29 @@ try {
   await field('company').fill('Example & Co')
   await field('role').fill('Project Lead')
   await field('location').fill('Remote')
+  await field('salary').fill('7 LPA')
+  await field('resumeId').selectOption({ label: 'Sample.pdf' })
+  await page.locator('dialog summary').click()
+  await field('description').fill('Own the release plan')
   await field('notes').fill('=2+2')
   await field('link').fill('https://example.org')
   await page.locator('dialog .primary').click()
   await page.locator('.company').waitFor()
+  await nav('Résumés')
+  await page.reload()
+  await page.locator('.linked button').waitFor()
+  const received = page.waitForEvent('download')
+  await page.getByRole('link', { name: 'Download Sample.pdf' }).click()
+  assert.deepEqual(await readFile(await (await received).path()), pdf)
+  await page.locator('.linked button').click()
+  assert.equal(await field('salary').inputValue(), '7 LPA')
+  assert.equal(await field('description').inputValue(), 'Own the release plan')
+  await click('Cancel')
+  await click('Delete Sample.pdf')
+  await click('Delete PDF')
+  await page.getByText('No résumés yet').waitFor()
+  await nav('Applications')
+  console.log('PASS PDF upload, attachment, download, metadata and deletion')
   await click('Actions for Example & Co')
   await click('Schedule interview')
   await field('round').selectOption('Hiring manager')
@@ -144,6 +211,7 @@ try {
       'Analytics',
       'Interviews',
       'Applications',
+      'Résumés',
     ]) {
       await nav(tab)
       await page.getByRole('heading', { name: tab, exact: true }).waitFor()
@@ -154,6 +222,7 @@ try {
     }
   }
   await page.setViewportSize({ width: 390, height: 844 })
+  await nav('Applications')
   await page.locator('.company').click()
   await click('Delete application')
   await click('Delete')

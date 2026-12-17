@@ -28,16 +28,26 @@ const secret =
 const app = createApp({
   secret,
   dev,
+  demoEnabled: dev || process.env.ENABLE_DEMO === 'true',
+  // Cookies are shared across ports on the same host. Keep secondary local copies independent.
+  cookieName: dev && port !== 5173 ? 'hiretrack_' + port : 'hiretrack',
   secure: process.env.SECURE_COOKIE
     ? process.env.SECURE_COOKIE === 'true'
     : !dev,
 })
+if (!dev && process.env.TRUST_PROXY_HOPS === '1') app.set('trust proxy', 1)
+app.get('/healthz', (req, res) =>
+  res
+    .status(mongoose.connection.readyState === 1 ? 200 : 503)
+    .json({ ready: mongoose.connection.readyState === 1 }),
+)
 let database, vite
 let uri = process.env.MONGODB_URI
 if (!uri) {
   if (!dev) throw Error('Set MONGODB_URI to start production.')
   database = await (await import('./local.js')).localMongo(true)
   uri = database.getUri('hiretrack')
+  console.log('Local MongoDB for Compass', uri)
 }
 await mongoose.connect(uri, { serverSelectionTimeoutMS: 10000 })
 await Promise.all([User.init(), Application.init()])
@@ -52,8 +62,11 @@ if (dev) {
     res.sendFile(path.resolve('dist/index.html')),
   )
 }
-server.listen(port, dev ? '127.0.0.1' : '0.0.0.0', () =>
-  console.log('HireTrack listening on http://127.0.0.1:' + port),
+const host = dev ? '127.0.0.1' : process.env.BIND_ADDRESS || '0.0.0.0'
+server.listen(port, host, () =>
+  console.log(
+    'HireTrack listening on http://127.0.0.1:' + server.address().port,
+  ),
 )
 async function stop() {
   server.close()

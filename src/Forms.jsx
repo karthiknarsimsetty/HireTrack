@@ -1,114 +1,9 @@
 import { useState } from 'react'
-import {
-  ExternalLink,
-  Trash2,
-  Eye,
-  EyeOff,
-  History,
-  Pencil,
-} from 'lucide-react'
+import { ExternalLink, Trash2, History, Pencil } from 'lucide-react'
 import { Timeline } from './Timeline'
 import { statuses, rounds, dayKey } from '../shared'
-import { Brand, Select, Modal } from './ui'
-import { formFields, errorText, api, today } from './utils'
-
-export function Auth({ demo, enter, initial }) {
-  const [register, toggle] = useState(initial === 'register')
-  const [error, setError] = useState(''),
-    [busy, setBusy] = useState(false),
-    [show, setShow] = useState(false)
-  async function submit(mode, data) {
-    setError('')
-    setBusy(true)
-    try {
-      enter((await api.post('/auth/' + mode, data)).data)
-    } catch (e) {
-      setError(errorText(e))
-    } finally {
-      setBusy(false)
-    }
-  }
-  return (
-    <main className="auth">
-      <div className="panel">
-        <Brand />
-        <h1>{register ? 'Create your account' : 'Welcome back'}</h1>
-        <p>
-          {register
-            ? 'Start tracking your job search in one place.'
-            : 'Sign in to your HireTrack workspace.'}
-        </p>
-        <form
-          onSubmit={(e) => {
-            e.preventDefault()
-            submit(
-              register ? 'register' : 'login',
-              Object.fromEntries(new FormData(e.currentTarget)),
-            )
-          }}
-        >
-          {register && (
-            <label>
-              Full name
-              <input name="name" required maxLength="60" autoComplete="name" />
-            </label>
-          )}
-          <label>
-            Email address
-            <input type="email" name="email" required autoComplete="email" />
-          </label>
-          <label>
-            Password
-            <span className="password">
-              <input
-                type={show ? 'text' : 'password'}
-                name="password"
-                required
-                minLength={8}
-                autoComplete={register ? 'new-password' : 'current-password'}
-                placeholder="At least 8 characters"
-              />
-              <button
-                type="button"
-                aria-label={show ? 'Hide password' : 'Show password'}
-                onClick={() => setShow(!show)}
-              >
-                {show ? <EyeOff size={18} /> : <Eye size={18} />}
-              </button>
-            </span>
-          </label>
-          {error && <p role="alert">{error}</p>}
-          <button disabled={busy} className="primary">
-            {register ? 'Create account' : 'Sign in'}
-          </button>
-        </form>
-        <p>
-          {register ? 'Already have an account?' : 'New to HireTrack?'}{' '}
-          <button
-            className="text-link"
-            onClick={() => {
-              toggle(!register)
-              setError('')
-            }}
-          >
-            {register ? 'Sign in' : 'Create an account'}
-          </button>
-        </p>
-        {demo && (
-          <button
-            className="secondary w-full mt-5"
-            disabled={busy}
-            onClick={() =>
-              submit('demo', { offset: new Date().getTimezoneOffset() })
-            }
-          >
-            Try a sample workspace
-          </button>
-        )}
-      </div>
-    </main>
-  )
-}
+import { Select, Modal } from './ui'
+import { formFields, errorText, today } from './utils'
 
 function inputTime(iso) {
   if (!iso) return ''
@@ -116,7 +11,7 @@ function inputTime(iso) {
   return dayKey(date) + 'T' + date.toTimeString().slice(0, 5)
 }
 
-export function Editor({ item, close, save, remove, confirm, reload }) {
+export function Editor({ item, close, save, remove, confirm, reload, files }) {
   const [timeline, showTimeline] = useState(false)
   const [stale, setStale] = useState(false)
   const [data, set] = useState(() => ({
@@ -243,6 +138,23 @@ export function Editor({ item, close, save, remove, confirm, reload }) {
                 Next deadline
                 <input type="date" min={data.applied} {...bind('deadline')} />
               </label>
+              <label>
+                Salary range
+                <input
+                  placeholder="e.g. ₹6–8 LPA"
+                  maxLength={100}
+                  {...bind('salary')}
+                />
+              </label>
+              <label>
+                Last contact
+                <input
+                  type="date"
+                  min={data.applied}
+                  max={today()}
+                  {...bind('lastContact')}
+                />
+              </label>
               {scheduled && (
                 <>
                   <label>
@@ -292,6 +204,40 @@ export function Editor({ item, close, save, remove, confirm, reload }) {
                   {...bind('link')}
                 />
               </label>
+              <label className="wide">
+                Résumé used
+                <Select {...bind('resumeId')}>
+                  <option value="">
+                    {files.length
+                      ? 'None selected'
+                      : 'Upload a PDF on the Résumés page'}
+                  </option>
+                  {data.resumeId &&
+                    !files.some((f) => f._id === data.resumeId) && (
+                      <option value={data.resumeId}>
+                        Previously linked file
+                      </option>
+                    )}
+                  {files.map((f) => (
+                    <option key={f._id} value={f._id}>
+                      {f.name}
+                    </option>
+                  ))}
+                </Select>
+              </label>
+              <details
+                className="wide"
+                open={data.description ? true : undefined}
+              >
+                <summary>Job description</summary>
+                <textarea
+                  aria-label="Job description"
+                  placeholder="Responsibilities, qualifications, and requirements…"
+                  rows={4}
+                  maxLength={5000}
+                  {...bind('description')}
+                />
+              </details>
               <label className="wide">
                 Notes & feedback
                 <textarea

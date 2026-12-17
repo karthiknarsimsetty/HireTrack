@@ -1,0 +1,463 @@
+.welcome {
+  min-height: 100dvh;
+  background:
+    radial-gradient(ellipse 45% 510px at 77% 320px, #eeeaffaa, transparent),
+    linear-gradient(175deg, #fff 0%, #fbfaff 48%, white 75%);
+  color: #181832;
+}
+.welcome .wrap {
+  max-width: 1190px;
+}
+.welcome-bar,
+.welcome-links,
+.welcome-login,
+.hero-actions,
+.sample-title,
+.sample-row,
+.float-card,
+.back,
+.welcome-foot {
+  display: flex;
+  align-items: center;
+}
+.welcome-bar,
+.welcome-foot {
+  height: 88px;
+  justify-content: space-between;
+}
+.welcome-links,
+.welcome-login {
+  gap: 28px;
+  font-size: 14px;
+  font-weight: 550;
+  color: #4d4c66;
+}
+.welcome-links a:hover,
+.welcome-login a:not(.primary):hover {
+  color: var(--primary);
+}
+.welcome-login .primary {
+  height: 40px;
+}
+.hero {
+  display: grid;
+  grid-template-columns: 1fr 1.06fr;
+  align-items: center;
+  padding: 75px 0 105px;
+  gap: 42px;
+}
+.eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  font-weight: 670;
+  text-transform: uppercase;
+  letter-spacing: 1.55px;
+  color: #6747e5;
+}
+.eyebrow span {
+  height: 2px;
+  width: 27px;
+  background: #8265f5;
+}
+.hero h1,
+.access-side h2 {
+  font-size: clamp(48px, 5.3vw, 77px);
+  font-weight: 720;
+  letter-spacing: -0.062em;
+  line-height: 1.06;
+  margin: 22px 0 24px;
+}
+.welcome em {
+  color: #6947e9;
+  font-family: Georgia, serif;
+  font-size: 1.12em;
+  font-style: italic;
+  font-weight: 500;
+  letter-spacing: -0.055em;
+}
+.hero-copy > p {
+  font-size: 18px;
+  line-height: 1.65;
+  max-width: 440px;
+  color: #62667f;
+}
+.hero-actions {
+  gap: 13px;
+  margin-top: 33px;
+}
+.hero-actions a,
+.hero-actions button {
+  height: 51px;
+  font-size: 15px;
+  padding: 0 23px;
+  border-radius: 11px;
+  gap: 11px;
+}
+.hero-actions .primary {
+  box-shadow: 0 5px 15px #7050ef32;
+}
+.hero-actions button {
+  color: #343251;
+}
+.product-art {
+  position: relative;
+  aspect-ratio: 1.3;
+  isolation: isolate;
+  container-type: inline-size;
+}
+.orbit {
+  position: absolute;
+  inset: 0 10%;
+  border-radius: 50%;
+  background: linear-gradient(150deg, #ece8ff, #d9ceff);
+  box-shadow:
+    0 0 0 13px #ffffff70,
+    0 0 0 14px #d9d0ff88,
+    0 0 0 40px #ffffff30,
+    0 0 0 41px #e5deff99;
+}
+.orbit:before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background-image:
+    linear-gradient(#ffffff66 1px, transparent 1px),
+    linear-gradient(90deg, #ffffff66 1px, transparent 1px);
+  background-size: 6cqw 6cqw;
+}
+.flourish {
+  position: absolute;
+  left: 6%;
+  top: 2%;
+  width: 16%;
+  color: #8765ef;
+  transform: rotate(-12deg);
+}
+.sample-app,
+.float-card {
+  background: white;
+  position: absolute;
+  box-shadow:
+    0 18px 50px #40258917,
+    0 3px 9px #4b2b870a;
+  border: 1px solid #ece9fc;
+}
+.sample-app {
+  width: 85%;
+  left: 7%;
+  top: 18%;
+  border-radius: 3.6cqw;
+  padding: 3cqw 4cqw 2cqw;
+  transform: rotate(-3deg);
+}
+.sample-title {
+  font-size: 3.4cqw;
+  justify-content: space-between;
+  letter-spacing: -0.04em;
+  margin-bottom: 1.5cqw;
+}
+.sample-title svg {
+  color: #85829a;
+}
+.sample-row {
+  border-top: 1px solid #eeedf5;
+  gap: 2.3cqw;
+  padding: 2.7cqw 0;
+}
+.sample-row .logo {
+  width: 7.4cqw;
+  height: 7.4cqw;
+  border-radius: 1.8cqw;
+}
+.sample-row b,
+.float-card b {
+  font-size: 2.75cqw;
+  display: block;
+  font-weight: 660;
+}
+.sample-row small,
+.float-card small {
+  font-size: 2.25cqw;
+  color: #73758a;
+  display: block;
+}
+.sample-row .badge {
+  margin-left: auto;
+  font-size: 2.1cqw;
+  padding: 0.7cqw 1.5cqw;
+  gap: 1cqw;
+}
+.sample-row .badge i {
+  width: 1cqw;
+  height: 1cqw;
+}
+.float-card {
+  padding: 2.5cqw 3cqw;
+  gap: 2cqw;
+  border-radius: 2.6cqw;
+}
+.float-card span,
+.benefits span {
+  display: grid;
+  place-items: center;
+  width: 7.3cqw;
+  height: 7.3cqw;
+  background: #eeeaff;
+  border-radius: 2cqw;
+  color: #6747ed;
+}
+.float-card span svg {
+  width: 4cqw;
+}
+.meeting {
+  right: 0;
+  top: 3%;
+  transform: rotate(5deg);
+}
+.win {
+  bottom: 3%;
+  left: 0;
+  transform: rotate(3deg);
+}
+.win span {
+  background: #ddf8ed;
+  color: #05946c;
+  width: 5.6cqw;
+  height: 5.6cqw;
+  border-radius: 50%;
+}
+.win span svg {
+  width: 3.4cqw;
+}
+.benefits {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 30px;
+  border-block: 1px solid var(--line);
+  padding: 40px 0 44px;
+}
+.benefits article {
+  padding-right: 12px;
+}
+.benefits span {
+  width: 44px;
+  height: 44px;
+  border-radius: 13px;
+  margin-bottom: 17px;
+}
+.benefits article:nth-child(2) span {
+  background: #e4f1ff;
+  color: #2974d6;
+}
+.benefits article:nth-child(3) span {
+  background: #fcebea;
+  color: #db6064;
+}
+.benefits article:nth-child(4) span {
+  background: #dff7ef;
+  color: #008363;
+}
+.benefits p,
+.how p,
+.access-box > p {
+  color: #6b7087;
+  margin-top: 7px;
+  line-height: 1.65;
+}
+.how {
+  padding: 75px 0;
+}
+.how h2 {
+  font-size: 36px;
+  letter-spacing: -1.6px;
+  margin-bottom: 30px;
+}
+.how > div {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 35px;
+}
+.how article span {
+  color: #7653f0;
+  font-weight: 650;
+}
+.how article h3 {
+  font-weight: 650;
+  font-size: 19px;
+  margin-top: 7px;
+}
+.welcome-foot {
+  border-top: 1px solid var(--line);
+}
+.access-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  gap: 8vw;
+  padding: 36px 0 64px;
+}
+.access-side h2 {
+  font-size: clamp(38px, 4vw, 58px);
+  margin: 0 0 36px;
+}
+.access-side .product-art {
+  max-width: 440px;
+}
+.access-box {
+  width: min(100%, 445px);
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  box-shadow: 0 12px 65px #302a770a;
+  padding: 38px;
+  margin: auto;
+}
+.access-box .back {
+  gap: 6px;
+  color: var(--muted);
+  font-size: 13px;
+  margin-bottom: 27px;
+}
+.access-box form {
+  display: grid;
+  gap: 18px;
+  margin: 24px 0;
+}
+.access-box button.secondary {
+  margin-top: 19px;
+  width: 100%;
+}
+.access-box input,
+.access-box .primary {
+  height: 45px;
+}
+@media (max-width: 900px) {
+  .hero {
+    gap: 10px;
+    padding: 65px 0 80px;
+  }
+  .hero h1 {
+    font-size: 5.65vw;
+  }
+  .hero-copy > p {
+    font-size: 16px;
+  }
+  .hero-actions a,
+  .hero-actions button {
+    padding: 0 14px;
+    font-size: 14px;
+  }
+  .benefits {
+    grid-template-columns: 1fr 1fr;
+  }
+  .access-grid {
+    gap: 3vw;
+  }
+  .access-box {
+    padding: 24px;
+  }
+}
+@media (max-width: 720px) {
+  .welcome-links,
+  .access-side {
+    display: none;
+  }
+  .welcome-bar {
+    height: 68px;
+  }
+  .welcome-login {
+    gap: 14px;
+    font-size: 13px;
+  }
+  .welcome-login .primary {
+    font-size: 12px;
+    height: 36px;
+    padding: 0 11px;
+  }
+  .welcome-login .primary svg {
+    display: none;
+  }
+  .hero,
+  .access-grid {
+    grid-template-columns: 1fr;
+  }
+  .hero {
+    padding: 40px 0 60px;
+    gap: 48px;
+    text-align: center;
+  }
+  .hero h1 {
+    font-size: clamp(40px, 10.9vw, 65px);
+    margin: 19px 0;
+  }
+  .hero-copy > p {
+    margin: auto;
+    max-width: 380px;
+  }
+  .hero-actions,
+  .eyebrow {
+    justify-content: center;
+  }
+  .eyebrow {
+    font-size: 10px;
+  }
+  .hero-actions {
+    margin-top: 24px;
+    gap: 10px;
+  }
+  .hero-actions button,
+  .hero-actions a {
+    height: 45px;
+    padding-inline: 13px;
+    font-size: 13px;
+  }
+  .product-art {
+    width: min(93%, 440px);
+    margin: auto;
+  }
+  .benefits {
+    gap: 24px 16px;
+    padding: 32px 0;
+  }
+  .benefits h2 {
+    font-size: 15px;
+  }
+  .benefits p {
+    font-size: 13px;
+  }
+  .benefits article {
+    padding: 0;
+  }
+  .how {
+    padding: 38px 0;
+  }
+  .how > div {
+    grid-template-columns: 1fr;
+    gap: 22px;
+  }
+  .access-grid {
+    padding: 18px 0;
+  }
+  .welcome-foot .text-link {
+    font-size: 12px;
+  }
+}
+@media (max-width: 365px) {
+  .welcome-bar .brand {
+    font-size: 18px;
+  }
+  .welcome-login {
+    gap: 10px;
+  }
+  .welcome-login .primary {
+    padding: 0 7px;
+  }
+  .hero-actions a,
+  .hero-actions button {
+    padding-inline: 10px;
+    gap: 6px;
+  }
+}

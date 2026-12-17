@@ -7,15 +7,35 @@ import { statuses } from '../shared'
 import { api, errorText, upcoming } from './utils'
 import { remindersFor } from './reminders'
 import { Topbar, pages, currentPage } from './Topbar'
-import { Plus, CheckCircle2 } from 'lucide-react'
+import { Plus, CheckCircle2, Printer } from 'lucide-react'
 import { useApplications } from './useApplications'
 import { Brand, Empty } from './ui'
-import { Editor, Auth } from './Forms'
+import { Editor } from './Forms'
+import { Welcome } from './Welcome'
+import { Calendar } from './Calendar'
+import { Resumes } from './Resumes'
+import { Analysis } from './Analysis'
+import './upgrade.css'
 import { JobsTable, Applications } from './Applications'
 import { Appointments } from './Appointments'
 const Insights = lazy(() => import('./Insights'))
 
-function Workspace({ user, leave }) {
+function Workspace({ user, leave, onGoal }) {
+  const [files, setFiles] = useState([]),
+    [fileError, fileFail] = useState('')
+  const loadFiles = () => {
+    fileFail('')
+    api
+      .get('/resumes')
+      .then(({ data }) => setFiles(data))
+      .catch((e) => {
+        if (e.response?.status === 401) leave('login')
+        else fileFail(errorText(e))
+      })
+  }
+  useEffect(() => {
+    loadFiles()
+  }, [])
   const [page, setPage] = useState(currentPage),
     [filter, setFilter] = useState('')
   const { jobs, error, dialog, toast, open, edit, load, exit, save, remove } =
@@ -44,10 +64,14 @@ function Workspace({ user, leave }) {
     .sort((a, b) => b.interviewAt.localeCompare(a.interviewAt))
   const reminders = remindersFor(jobs || [], now)
   const sub = {
-    dashboard: 'Here’s an overview of your job search.',
+    dashboard:
+      'Welcome back, ' +
+      user.name.split(' ')[0] +
+      '. Here’s your job search overview.',
     applications: 'Manage your applications and track their progress.',
     interviews: 'Plan your interviews and review past appointments.',
     analytics: 'Explore your application activity and outcomes.',
+    resumes: 'Keep track of which résumé you sent for each role.',
   }
   return (
     <>
@@ -61,17 +85,40 @@ function Workspace({ user, leave }) {
             <h1>{pages[page][0]}</h1>
             <p>{sub[page]}</p>
           </div>
-          <button
-            disabled={!jobs}
-            className="primary"
-            onClick={() =>
-              edit(page === 'interviews' ? { status: statuses[2] } : {})
-            }
-          >
-            <Plus size={19} />
-            {page === 'interviews' ? 'New interview' : 'Add application'}
-          </button>
+          <div className="title-actions">
+            {page === 'analytics' && (
+              <button
+                className="secondary print-report"
+                onClick={() => window.print()}
+                aria-label="Print or save PDF"
+                title="Choose Save as PDF in the print dialog"
+              >
+                <Printer size={17} />
+                <span>Print report</span>
+              </button>
+            )}
+            {page !== 'resumes' && (
+              <button
+                disabled={!jobs}
+                className="primary"
+                onClick={() =>
+                  edit(page === 'interviews' ? { status: statuses[2] } : {})
+                }
+              >
+                <Plus size={19} />
+                {page === 'interviews' ? 'New interview' : 'Add application'}
+              </button>
+            )}
+          </div>
         </div>
+        {fileError && (
+          <div role="alert">
+            Résumé library unavailable. {fileError}{' '}
+            <button className="text-link" onClick={loadFiles}>
+              Retry
+            </button>
+          </div>
+        )}
         {error && (
           <div role="alert">
             {error}{' '}
@@ -80,9 +127,30 @@ function Workspace({ user, leave }) {
             </button>
           </div>
         )}
-        {!jobs && !error && <p>Loading applications…</p>}
+        {!jobs && !error && (
+          <div
+            className="app-loader"
+            aria-label="Loading applications"
+            role="status"
+          >
+            <span />
+            <span />
+            <span />
+            <span />
+          </div>
+        )}
         {jobs && (
           <>
+            {page === 'analytics' && (
+              <Analysis {...{ jobs, user, edit, onGoal }} />
+            )}
+            {page === 'resumes' && (
+              <Resumes
+                {...{ jobs, edit, files, setFiles }}
+                demo={user.demo}
+                reload={load}
+              />
+            )}
             {['dashboard', 'analytics'].includes(page) && (
               <>
                 <Suspense fallback={<p>Loading charts…</p>}>
@@ -117,6 +185,7 @@ function Workspace({ user, leave }) {
             )}
             {page === 'interviews' && (
               <>
+                <Calendar jobs={jobs} edit={edit} />
                 <div className="interviews">
                   <Appointments list={interviews} edit={edit} />
                   <section className="panel schedule">
@@ -181,6 +250,7 @@ function Workspace({ user, leave }) {
         <Editor
           key={String(dialog.confirm)}
           {...dialog}
+          files={files}
           reload={() => {
             open(null)
             load()
@@ -201,7 +271,6 @@ function Workspace({ user, leave }) {
 }
 function App() {
   const [user, enter] = useState(undefined),
-    [mode, setMode] = useState('login'),
     [demo, setDemo] = useState(false),
     [error, fail] = useState('')
   async function boot() {
@@ -210,13 +279,7 @@ function App() {
       const { data } = await api.get('/config')
       setDemo(data.demo)
       if (data.hasSession) enter((await api.get('/auth/me')).data)
-      else if (data.demo && !localStorage.visited) {
-        const sample = await api.post('/auth/demo', {
-          offset: new Date().getTimezoneOffset(),
-        })
-        localStorage.visited = '1'
-        enter(sample.data)
-      } else enter(null)
+      else enter(null)
     } catch (e) {
       if (e.response?.status === 401) enter(null)
       else fail(errorText(e))
@@ -226,9 +289,9 @@ function App() {
     boot()
   }, [])
   function leave(next) {
-    setMode(next)
+    location.hash = next
+    window.scrollTo(0, 0)
     enter(null)
-    location.hash = 'dashboard'
   }
   if (error)
     return (
@@ -248,9 +311,13 @@ function App() {
       </div>
     )
   return user ? (
-    <Workspace user={user} leave={leave} />
+    <Workspace
+      user={user}
+      leave={leave}
+      onGoal={(weeklyGoal) => enter({ ...user, weeklyGoal })}
+    />
   ) : (
-    <Auth demo={demo} enter={enter} initial={mode} />
+    <Welcome demo={demo} enter={enter} />
   )
 }
 createRoot(document.getElementById('root')).render(<App />)

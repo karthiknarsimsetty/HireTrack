@@ -12,25 +12,36 @@ import {
   LogOut,
   UserPlus,
   Clock3,
+  FileText,
+  PanelLeft,
+  PanelTop,
+  PanelLeftClose,
+  PanelLeftOpen,
 } from 'lucide-react'
 export const pages = {
   dashboard: ['Dashboard', LayoutDashboard],
   applications: ['Applications', BriefcaseBusiness],
   interviews: ['Interviews', CalendarDays],
   analytics: ['Analytics', ChartNoAxesCombined],
+  resumes: ['Résumés', FileText],
 }
 export const currentPage = () =>
   Object.hasOwn(pages, location.hash.slice(1))
     ? location.hash.slice(1)
     : 'dashboard'
 export function Topbar({ user, page, reminders, edit, exit, reset }) {
+  const [side, setSide] = useState(localStorage.navigation || 'top')
+  function layout(value) {
+    setSide(value)
+    localStorage.navigation = value
+  }
   const [dark, theme] = useState(localStorage.theme === 'dark')
   useEffect(() => {
     document.documentElement.classList.toggle('dark', dark)
     localStorage.theme = dark ? 'dark' : 'light'
   }, [dark])
   return (
-    <div className="top">
+    <div className={'top layout-' + side}>
       <div className="wrap toolbar">
         <Brand />
         <nav>
@@ -42,9 +53,27 @@ export function Topbar({ user, page, reminders, edit, exit, reset }) {
               key={key}
             >
               <Icon size={18} />
-              {label}
+              <span>{label}</span>
             </a>
           ))}
+          {side !== 'top' && (
+            <button
+              className="collapse-side"
+              onClick={() => layout(side === 'side' ? 'compact' : 'side')}
+              aria-label={
+                side === 'side' ? 'Collapse sidebar' : 'Expand sidebar'
+              }
+            >
+              {side === 'side' ? (
+                <>
+                  <PanelLeftClose size={18} />
+                  Collapse
+                </>
+              ) : (
+                <PanelLeftOpen size={18} />
+              )}
+            </button>
+          )}
         </nav>
         <div className="user-tools">
           <button
@@ -106,10 +135,29 @@ export function Topbar({ user, page, reminders, edit, exit, reset }) {
                 Create account
               </button>
             )}
+            <button
+              className="layout-toggle"
+              onClick={() => layout(side === 'top' ? 'side' : 'top')}
+            >
+              {side === 'top' ? (
+                <>
+                  <PanelLeft />
+                  Use sidebar
+                </>
+              ) : (
+                <>
+                  <PanelTop />
+                  Use top navigation
+                </>
+              )}
+            </button>
             <button onClick={() => exit('login')}>
               <LogOut />
               {user.demo ? 'Sign in' : 'Sign out'}
             </button>
+            {user.demo && (
+              <button onClick={() => exit('home')}>Exit demo</button>
+            )}
           </Popup>
         </div>
       </div>

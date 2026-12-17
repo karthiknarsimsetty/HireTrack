@@ -35,11 +35,9 @@ function daily(jobs, n) {
 }
 function Spark({ jobs, color, index }) {
   const days = daily(jobs, 16)
-  const data = days
-    .slice(2)
-    .map((entry, i) => ({
-      count: entry.count + days[i].count + days[i + 1].count,
-    }))
+  const data = days.slice(2).map((entry, i) => ({
+    count: entry.count + days[i].count + days[i + 1].count,
+  }))
   return (
     <div
       className="spark"
@@ -109,7 +107,7 @@ function Stats({ jobs, filter }) {
                 {week > 0 && <ArrowUpRight strokeWidth={2.6} size={14} />}
                 {week}
               </b>{' '}
-              this week
+              last 7 days
             </small>
             <Spark jobs={list} color={color} index={index} />
           </button>

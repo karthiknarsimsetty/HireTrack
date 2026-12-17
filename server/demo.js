@@ -93,6 +93,24 @@ export async function createDemo(offset) {
         entry.round = rounds[r]
       }
       if (type === 1) entry.deadline = shiftDay(today, 3 + (n % 8))
+      if (days >= 4 && type !== 0) {
+        const at = (day, hour) =>
+          new Date(Date.parse(day) + (hour * 60 + offset) * 60000)
+        entry.history = [{ status: statuses[0], at: at(entry.applied, 9) }]
+        if (type === 3 || (type === 4 && n % 2 === 1))
+          entry.history.push({
+            status: statuses[2],
+            at: at(shiftDay(entry.applied, 1), 12),
+            round: rounds[1],
+            interviewAt: at(shiftDay(entry.applied, 2), 11),
+          })
+        entry.history.push({
+          status: entry.status,
+          at: at(shiftDay(entry.applied, 3), 14),
+          round: entry.round,
+          interviewAt: entry.interviewAt,
+        })
+      }
       entries.push(entry)
     }
   }

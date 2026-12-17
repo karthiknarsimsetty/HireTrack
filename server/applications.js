@@ -1,5 +1,5 @@
 import { Router } from 'express'
-import { Application } from './models.js'
+import { Application, Resume } from './models.js'
 import { job } from './validation.js'
 
 export const applications = Router()
@@ -25,12 +25,10 @@ function sendRecord(res, record, status = 200) {
 const missing = (res) =>
   res.status(404).json({ message: 'Application not found.' })
 const conflict = (res) =>
-  res
-    .status(412)
-    .json({
-      message:
-        'This application changed in another tab. Copy any unsaved notes, then reload the latest version.',
-    })
+  res.status(412).json({
+    message:
+      'This application changed in another tab. Copy any unsaved notes, then reload the latest version.',
+  })
 
 applications.get('/', async (req, res) => {
   const records = await Application.find({ owner: req.user.id }).sort({
@@ -39,8 +37,21 @@ applications.get('/', async (req, res) => {
   })
   res.json(records.map(publicRecord))
 })
-applications.post('/', async (req, res) => {
+async function validateFields(req, res, next) {
   const fields = job.parse(req.body)
+  if (
+    fields.resumeId &&
+    !(await Resume.exists({ _id: fields.resumeId, owner: req.user.id }))
+  ) {
+    return res
+      .status(400)
+      .json({ message: 'Choose an available résumé from your library.' })
+  }
+  req.fields = fields
+  next()
+}
+applications.post('/', validateFields, async (req, res) => {
+  const fields = req.fields
   const record = await Application.create({
     ...fields,
     history: [snapshot(fields)],
@@ -69,8 +80,8 @@ applications.param('id', async (req, res, next, id) => {
   next()
 })
 applications.get('/:id', (req, res) => sendRecord(res, req.record))
-applications.put('/:id', async (req, res) => {
-  const fields = job.parse(req.body)
+applications.put('/:id', validateFields, async (req, res) => {
+  const fields = req.fields
   const history = milestones(req.record)
   const last = history.at(-1)
   const changed =

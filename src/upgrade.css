@@ -1,0 +1,703 @@
+.toolbar {
+  gap: clamp(20px, 4vw, 70px);
+}
+.toolbar nav {
+  gap: clamp(16px, 2vw, 32px);
+}
+dialog summary {
+  color: var(--body);
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 550;
+}
+dialog details textarea {
+  margin-top: 9px;
+}
+dialog .select select {
+  text-overflow: ellipsis;
+}
+.library,
+.calendar-layout,
+.analysis-cards {
+  display: grid;
+  gap: 20px;
+  margin-bottom: 22px;
+}
+.library {
+  grid-template-columns: 1fr 1.6fr;
+  align-items: start;
+}
+.upload {
+  padding: 20px;
+}
+.upload label {
+  align-items: center;
+  justify-content: center;
+  min-height: 240px;
+  border: 1.5px dashed color-mix(in srgb, var(--primary) 35%, var(--line));
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--tint) 38%, var(--panel));
+  color: var(--muted);
+  font-weight: 450;
+  cursor: pointer;
+  position: relative;
+}
+.upload label.drag,
+.upload label:focus-within {
+  outline: 2px solid var(--primary);
+  background: var(--tint);
+}
+.upload label > svg {
+  color: var(--primary);
+  margin-bottom: 12px;
+}
+.upload label strong {
+  color: var(--text);
+  font-weight: 635;
+  font-size: 16px;
+}
+.upload label .primary {
+  margin-top: 14px;
+  height: 38px;
+}
+.upload > p,
+.file-row p,
+.agenda p,
+.insight p,
+.follow p {
+  font-size: 13px;
+  color: var(--muted);
+}
+.upload > p {
+  margin-top: 16px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.file-list header {
+  border-bottom: 1px solid var(--line);
+}
+.file-list header small {
+  color: var(--muted);
+  font-size: 13px;
+}
+.file-list article {
+  padding: 18px 22px;
+}
+.file-list article + article,
+.agenda,
+.follow button {
+  border-top: 1px solid var(--line);
+}
+.file-row,
+.agenda,
+.agenda small,
+.linked,
+.follow button,
+.goal h3,
+.calendar header > div,
+.legend {
+  display: flex;
+  align-items: center;
+}
+.file-row > span {
+  height: 43px;
+  width: 40px;
+  flex-shrink: 0;
+  border-radius: 10px;
+  background: #fff0ef;
+  color: #d84649;
+  display: grid;
+  place-items: center;
+}
+.file-row > div,
+.agenda > div,
+.follow button > div {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.file-row > div {
+  padding: 0 12px;
+}
+.file-row strong,
+.agenda strong,
+.follow strong {
+  font-weight: 620;
+}
+.file-row .icon-btn {
+  flex-shrink: 0;
+}
+.linked {
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 12px 0 0 52px;
+}
+.linked button {
+  overflow-wrap: anywhere;
+  text-align: left;
+  font-size: 12px;
+  font-weight: 550;
+  color: var(--primary);
+  background: var(--tint);
+  border-radius: 7px;
+  padding: 5px 9px;
+}
+.file-confirm {
+  padding: 20px;
+  overflow-wrap: anywhere;
+}
+.calendar-layout {
+  grid-template-columns: 1.55fr 1fr;
+}
+.calendar header > div {
+  gap: 5px;
+}
+.calendar header .secondary {
+  height: 32px;
+  font-size: 12px;
+  padding: 0 12px;
+  margin-right: 5px;
+}
+.month-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  text-align: center;
+  padding: 0 18px;
+  gap: 4px;
+}
+.month-grid strong {
+  font-size: 12px;
+  font-weight: 530;
+  margin-bottom: 7px;
+  color: var(--muted);
+}
+.month-grid button {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 5px;
+  min-height: 49px;
+  border-radius: 9px;
+  font-weight: 510;
+  position: relative;
+}
+.month-grid .outside {
+  color: var(--muted);
+  opacity: 0.63;
+}
+.month-grid button.today {
+  color: var(--primary);
+  font-weight: 720;
+  box-shadow: inset 0 0 0 1px var(--primary);
+}
+.month-grid button:hover,
+.agenda:hover,
+.follow button:hover {
+  background: var(--hover);
+}
+.month-grid button[aria-pressed='true'] {
+  background: #6747e8;
+  color: white;
+}
+.month-grid button div {
+  display: flex;
+  gap: 3px;
+  height: 6px;
+}
+.month-grid i,
+.legend i {
+  display: block;
+  border-radius: 50%;
+  width: 6px;
+  height: 6px;
+}
+.calendar .interview {
+  background: #8255fa;
+}
+.calendar .deadline {
+  background: #f1972c;
+}
+.month-grid button[aria-pressed='true'] .interview {
+  background: white;
+}
+.legend {
+  gap: 8px;
+  font-size: 12px;
+  color: var(--muted);
+  padding: 16px 24px 19px;
+}
+.legend i {
+  width: 8px;
+  height: 8px;
+}
+.legend i:last-child {
+  margin-left: 8px;
+}
+.calendar-day {
+  display: flex;
+  flex-direction: column;
+}
+.calendar-day header svg {
+  color: var(--primary);
+}
+.agenda {
+  gap: 14px;
+  text-align: left;
+  padding: 16px 22px;
+}
+.agenda small {
+  margin-top: 6px;
+  gap: 6px;
+  color: var(--primary);
+  font-weight: 540;
+}
+.calendar-day .secondary {
+  margin: auto 20px 20px;
+  font-size: 13px;
+}
+.calendar-day .agenda:last-of-type {
+  margin-bottom: 14px;
+}
+.calendar-day .empty {
+  flex: 1;
+}
+.analysis-cards {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.insight {
+  padding: 20px;
+}
+.insight h3 {
+  font-weight: 600;
+  color: var(--body);
+  min-height: 24px;
+}
+.insight strong {
+  display: block;
+  font-size: 30px;
+  letter-spacing: -1px;
+  line-height: 1.2;
+  margin: 12px 0 8px;
+  font-weight: 680;
+}
+.insight.goal {
+  background: linear-gradient(120deg, #6540df, #8056ee);
+  color: white;
+}
+.insight.goal h3,
+.insight.goal p,
+.insight.goal .icon-btn {
+  color: white;
+}
+.goal h3 {
+  gap: 6px;
+}
+.goal .icon-btn {
+  margin-left: auto;
+  height: 24px;
+  width: 24px;
+}
+.goal .icon-btn:hover {
+  background: #ffffff20;
+}
+.goal strong {
+  margin-bottom: 6px;
+}
+.goal progress {
+  display: block;
+  margin: 7px 0;
+  width: 100%;
+  height: 6px;
+  border: 0;
+  background: #ffffff40;
+  border-radius: 9px;
+  overflow: hidden;
+}
+.goal progress::-webkit-progress-bar {
+  background: transparent;
+}
+.goal progress::-webkit-progress-value {
+  background: #fff;
+  border-radius: 10px;
+}
+.follow {
+  margin-bottom: 22px;
+}
+.follow header {
+  justify-content: start;
+  gap: 10px;
+}
+.follow header b {
+  background: var(--tint);
+  color: var(--primary);
+  border-radius: 16px;
+  font-size: 12px;
+  padding: 3px 9px;
+}
+.follow > p {
+  padding: 0 22px 17px;
+  margin-top: -7px;
+}
+.follow > div {
+  overflow: auto;
+  max-height: 215px;
+}
+.follow button {
+  width: 100%;
+  text-align: left;
+  gap: 12px;
+  padding: 12px 22px;
+}
+.follow button span:not(.logo) {
+  color: var(--primary);
+  font-weight: 550;
+  font-size: 13px;
+}
+@media (max-width: 1130px) {
+  .toolbar nav {
+    gap: 16px;
+  }
+  .toolbar {
+    gap: 20px;
+  }
+  .toolbar nav a {
+    font-size: 13px;
+    gap: 6px;
+  }
+  .toolbar .user-tools {
+    gap: 2px;
+  }
+  .insight {
+    padding: 15px;
+  }
+}
+@media (max-width: 1000px) {
+  .toolbar nav a svg {
+    display: none;
+  }
+  .analysis-cards {
+    grid-template-columns: 1fr 1fr;
+  }
+  .calendar-layout {
+    grid-template-columns: 1.25fr 1fr;
+  }
+  .toolbar nav {
+    gap: 15px;
+  }
+}
+@media (max-width: 850px) {
+  .toolbar {
+    gap: 10px;
+  }
+  .toolbar nav a {
+    font-size: 12px;
+  }
+  .toolbar nav {
+    gap: 11px;
+  }
+  .calendar-layout,
+  .library {
+    grid-template-columns: 1fr;
+  }
+  .calendar-day .secondary {
+    margin-top: 15px;
+  }
+  .upload label {
+    min-height: 180px;
+  }
+}
+@media (max-width: 790px) {
+  .toolbar {
+    gap: 0;
+  }
+  .toolbar nav a svg {
+    display: block;
+  }
+  .toolbar nav a {
+    gap: 4px;
+    flex-direction: column;
+    justify-content: center;
+    font-size: 11px;
+  }
+  .toolbar nav {
+    height: 57px;
+    gap: 3px;
+  }
+  .toolbar nav a svg {
+    width: 17px;
+  }
+  .calendar-layout,
+  .analysis-cards,
+  .library {
+    gap: 12px;
+    margin-bottom: 15px;
+  }
+}
+@media (max-width: 540px) {
+  .month-grid {
+    padding: 0 9px;
+    gap: 2px;
+  }
+  .month-grid button {
+    min-height: 42px;
+    font-size: 13px;
+  }
+  .calendar header > div {
+    gap: 0;
+  }
+  .calendar header .icon-btn {
+    width: 29px;
+  }
+  .calendar header .secondary {
+    padding: 0 8px;
+  }
+  .file-list article {
+    padding: 16px 12px;
+  }
+  .file-row > span {
+    display: none;
+  }
+  .file-row > div {
+    padding: 0 6px;
+  }
+  .linked {
+    margin-left: 6px;
+  }
+  .follow > p {
+    padding: 0 15px 14px;
+  }
+  .follow button {
+    padding: 12px 14px;
+    gap: 8px;
+  }
+  .insight {
+    padding: 13px;
+  }
+  .insight h3,
+  .insight p {
+    font-size: 12px;
+  }
+  .insight strong {
+    font-size: 23px;
+  }
+  .goal h3 > svg {
+    display: none;
+  }
+  .goal h3 {
+    gap: 2px;
+  }
+  .analysis-cards {
+    gap: 9px;
+  }
+  .upload {
+    padding: 14px;
+  }
+}
+@media (max-width: 385px) {
+  .toolbar nav a {
+    font-size: 10px;
+  }
+  .calendar header h2 {
+    font-size: 13px;
+  }
+  .insight {
+    padding: 10px;
+  }
+  .goal h3 {
+    font-size: 11px;
+  }
+  .goal .icon-btn {
+    width: 16px;
+  }
+}
+.title-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+.title > div:first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.app-loader {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+}
+.app-loader span {
+  height: 140px;
+  background: linear-gradient(110deg, var(--panel), var(--line), var(--panel));
+  background-size: 300% 100%;
+  border-radius: 14px;
+  animation: loading 1.8s linear infinite;
+}
+@keyframes loading {
+  to {
+    background-position: 300% 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-loader span {
+    animation: none;
+  }
+}
+@media (max-width: 1199px) {
+  .collapse-side,
+  .popover button.layout-toggle {
+    display: none;
+  }
+}
+@media (min-width: 1200px) {
+  .layout-side {
+    --width: 212px;
+  }
+  .layout-compact {
+    --width: 72px;
+  }
+  :is(.layout-side, .layout-compact) .toolbar {
+    height: 66px;
+  }
+  :is(.layout-side, .layout-compact) nav {
+    position: fixed;
+    left: 0;
+    top: 67px;
+    bottom: 0;
+    height: auto;
+    width: var(--width);
+    padding: 26px 12px;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    border-right: 1px solid var(--line);
+    gap: 6px;
+    background: var(--panel);
+    z-index: 3;
+  }
+  :is(.layout-side, .layout-compact) nav a,
+  .collapse-side {
+    height: 44px;
+    border-radius: 10px;
+    padding: 0 14px;
+    gap: 11px;
+  }
+  :is(.layout-side, .layout-compact) nav a[aria-current]:after {
+    display: none;
+  }
+  :is(.layout-side, .layout-compact) nav a[aria-current],
+  :is(.layout-side, .layout-compact) nav a:hover,
+  .collapse-side:hover {
+    background: var(--tint);
+    color: var(--primary);
+  }
+  .collapse-side {
+    margin-top: auto;
+    display: flex;
+    align-items: center;
+    color: var(--muted);
+  }
+  .layout-compact nav a span {
+    position: absolute;
+    width: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .layout-compact nav a:hover span,
+  .layout-compact nav a:focus-visible span {
+    clip-path: none;
+    width: max-content;
+    height: auto;
+    left: 50px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    padding: 8px;
+    border-radius: 8px;
+  }
+  :is(.layout-side, .layout-compact) {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+  }
+  #root:has(.layout-side) main.wrap {
+    width: min(1240px, calc(100% - 268px));
+    margin-inline: max(240px, calc(50% - 514px)) auto;
+  }
+  #root:has(.layout-compact) main.wrap {
+    width: min(1240px, calc(100% - 128px));
+    margin-inline: max(100px, calc(50% - 584px)) auto;
+  }
+}
+@media (max-width: 790px) {
+  .print-report span {
+    display: none;
+  }
+  .title-actions .print-report {
+    width: 36px;
+    padding: 0;
+    height: 36px;
+  }
+  .title-actions {
+    gap: 6px;
+  }
+}
+@media (max-width: 385px) {
+  .title-actions .primary {
+    padding: 0 6px;
+  }
+}
+@media print {
+  :root,
+  .dark {
+    color-scheme: light;
+    --bg: white;
+    --panel: white;
+    --text: #151525;
+    --body: #262744;
+    --muted: #424765;
+    --line: #dedeea;
+    --hover: #f4f4f9;
+    --primary: #6144d9;
+    print-color-adjust: exact;
+  }
+  .top,
+  .title-actions,
+  .goal button,
+  main > .fine,
+  .activity .select {
+    display: none !important;
+  }
+  #root main.wrap {
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0;
+  }
+  .title h1:before {
+    content: 'HireTrack · ';
+  }
+  .analysis-cards,
+  .stats {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .insights {
+    grid-template-columns: 1fr;
+  }
+  .follow > div {
+    overflow: visible;
+    max-height: none;
+  }
+  .panel:not(.follow),
+  .follow button,
+  .title {
+    break-inside: avoid;
+  }
+  .follow header {
+    break-after: avoid;
+  }
+  .follow {
+    border: none;
+  }
+  .follow button {
+    padding: 8px;
+  }
+}
