@@ -38,3 +38,21 @@ test('a new account has no estimated response time and no follow-ups', () => {
   assert.equal(result.week, 0)
   assert.deepEqual(result.waiting, [])
 })
+
+test('follow-ups reset on contact or return to Applied across New Year', () => {
+  const base = { status: 'Applied', applied: '2026-12-01' }
+  const contacted = { ...base, lastContact: '2026-12-26' }
+  const returned = {
+    ...base,
+    lastContact: '2026-12-20',
+    history: [
+      { status: 'Applied', at: '2026-12-01T09:00:00' },
+      { status: 'Online Assessment', at: '2026-12-19T09:00:00' },
+      { status: 'Applied', at: '2026-12-26T23:45:00' },
+    ],
+  }
+  for (const job of [contacted, returned]) {
+    assert.deepEqual(insights([job], '2027-01-01').waiting, [])
+    assert.deepEqual(insights([job], '2027-01-02').waiting, [{ job, days: 7 }])
+  }
+})

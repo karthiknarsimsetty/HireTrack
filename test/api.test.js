@@ -3,8 +3,9 @@ import assert from 'node:assert/strict'
 import request from 'supertest'
 import mongoose from 'mongoose'
 import bcrypt from 'bcrypt'
+import jwt from 'jsonwebtoken'
 import { createApp } from '../server/app.js'
-import { User, Application } from '../server/models.js'
+import { User, Application, Revocation } from '../server/models.js'
 import { localMongo } from '../server/local.js'
 
 let mongo
@@ -77,6 +78,34 @@ test('invalid credentials, login, session and logout', async () => {
     .set('Cookie', 'hiretrack=bad.token.value')
     .expect(401)
 })
+test('logout revokes only the current session of a shared account', async () => {
+  const email = 'sessions@example.org'
+  await register(email)
+  async function login() {
+    const agent = request.agent(app)
+    const res = await agent
+      .post('/api/auth/login')
+      .send({ email, password: account.password })
+      .expect(200)
+    const header = res.headers['set-cookie'][0]
+    assert.match(header, /HttpOnly/)
+    const cookie = header.split(';')[0]
+    const { jti } = jwt.verify(cookie.split('=')[1], secret, {
+      algorithms: ['HS256'],
+    })
+    await agent.get('/api/auth/me').expect(200)
+    return { agent, cookie, jti }
+  }
+  const a = await login()
+  const b = await login()
+  assert.notEqual(a.jti, b.jti)
+  await a.agent.post('/api/auth/logout').send({}).expect(204)
+  await request(app).get('/api/auth/me').set('Cookie', a.cookie).expect(401)
+  await b.agent.get('/api/auth/me').expect(200)
+  assert.ok(await Revocation.exists({ _id: a.jti }))
+  assert.equal(await Revocation.exists({ _id: b.jti }), null)
+})
+
 test('bad inputs and non-JSON writes fail safely', async () => {
   await request(app)
     .post('/api/auth/register')
@@ -138,6 +167,29 @@ test('CRUD, interview changes and owner isolation', async () => {
   await alice.delete(route).set('If-Match', '"2"').send({}).expect(204)
   await alice.get(route).expect(404)
 })
+test('a concurrent edit and delete using the same revision cannot both win', async () => {
+  const agent = await register('race@example.org')
+  const created = await agent.post('/api/applications').send(job).expect(201)
+  const id = created.body._id
+  const route = '/api/applications/' + id
+  const revision = created.headers.etag
+  const [edit, removal] = await Promise.all([
+    agent.put(route).set('If-Match', revision).send({ ...job, notes: 'Edited' }),
+    agent.delete(route).set('If-Match', revision).send({}),
+  ])
+  const stored = await Application.findById(id)
+  if (edit.status === 200) {
+    assert.equal(removal.status, 412)
+    assert.equal(stored.notes, 'Edited')
+    assert.equal(stored.__v, 1)
+  } else {
+    assert.equal(removal.status, 204)
+    // A delete before the initial read gives 404, after the read gives 412.
+    assert.ok([404, 412].includes(edit.status))
+    assert.equal(stored, null)
+  }
+})
+
 test('sample data is isolated and expiring, and production disables demo access', async () => {
   const demo = request.agent(app)
   await demo.post('/api/auth/demo').send({ offset: -330 }).expect(201)

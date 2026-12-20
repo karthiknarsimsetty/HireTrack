@@ -1,36 +1,41 @@
-# Code0 review and evidence log
+# Code0 development log
 
-**Status** — The VS Code extension `frigga.code0` v2.3.4 was installed. The current implementation was built with Codex. Code0 sign-in, prompts, responses and interaction screenshots remain pending. The prompts below are proposed review tasks. No Code0 contribution has been recorded yet.
+On 20 December 2026, Codex operated the Frigga Code0 extension (`frigga.code0`, displayed as CodeZero) in VS Code with Copilot as the chat provider. Each prompt described one behavior and asked for a test design. The screenshots contain the full prompts and responses. Codex separately reviewed the code and ran the checks below. These are automated checks. Personal review by the applicant is still pending.
 
-## Collect evidence
+## 1. Can an edit and a delete both succeed?
 
-1. Open this project folder in VS Code. Open the [Code0 extension](https://marketplace.visualstudio.com/items?itemName=frigga.code0), sign in to Frigga and select a chat provider. Review the organisation and sharing settings before indexing any repository. Keep secrets, database files and private records out of prompts.
-2. Run each review below against the indicated source files. Ask a follow-up if the proposed change is unclear. Save screenshots of the real exchanges with sensitive information removed.
-3. Inspect the resulting diff, make a decision and reproduce the relevant test. Record what you accepted, adapted or rejected and why. A review can result in no code change.
-4. For public evidence use only reviewed, redacted files. Store originals in the ignored `docs/evidence/private/` folder. Check each screenshot before adding a relative link to the log.
+[Code0 exchange](evidence/race.jpg) · [Express routes](../server/applications.js) · [Integration tests](../test/api.test.js)
 
-## Suggested prompts
+Code0 distinguished an early revision check from the conditional database write. Both requests can read the same version, so the MongoDB filter must still match the revision when the write executes.
 
-Choose three to five actual activities. A useful starting set is the REST API, React and testing rows below. After doing the work, summarize each activity in the README under **AI development experience**. For each one, include the specific suggestion, your independent check and its outcome. Replace the pending message only after the sessions have happened.
+The suggested 404 or 409 for a losing write did not match the route. A stale revision returns 412. Only an initial lookup of an already deleted record returns 404. The test sends PUT and DELETE with the same ETag concurrently and reads MongoDB directly.
 
-| Topic | Prompt to try | Independent check |
-| --- | --- | --- |
-| Authentication | Review server/app.js and validation.js. Trace registration, cookie issuance and revocation. Suggest a regression test for a failure that is still uncovered. | Run npm test. Check duplicate registration, a wrong password and replay of a logged-out cookie. |
-| MongoDB | Review server/models.js and server/demo.js. Explain the owner index and TTL fields. Identify one inconsistent state the database might accept and propose a test. | Compare the schema with the Zod rules and verify a proposed change against a temporary database. |
-| REST API | Trace PUT and DELETE in server/applications.js. Explain why If-Match alone is insufficient for simultaneous writes. Propose a regression test involving a delete and an edit arriving together. | Check that the losing request cannot overwrite or recreate the record. Run npm test and inspect the stored result. |
-| React | Review src/Forms.jsx and src/useApplications.js. What happens when I edit notes in two tabs and save the older version? Suggest a small way to retain the draft during conflict recovery. | Use two tabs, save different notes and confirm the newer server record survives. Run npm run test:browser after changes. |
-| Testing and debugging | Review src/reminders.js and test/reminders.test.js. Propose a missing test involving a local midnight or a daylight saving time change. Explain how to run it in two time zones. | Run the check in both zones, inspect its result and document any fix or reason for keeping the current implementation. |
+- If PUT succeeds with 200, DELETE must return 412 and the edited notes must survive at revision 1.
+- If DELETE succeeds with 204, PUT must return 404 or 412 and the document must be absent.
 
-## Record actual work
+The test passed. The scheduler chooses the winner, so one run exercises one ordering.
 
-| Date and topic | Code0 suggestion | What I checked | Decision, file or commit | Result and screenshot |
-| --- | --- | --- | --- | --- |
-| Authentication | Pending | | | |
-| MongoDB | Pending | | | |
-| REST API | Pending | | | |
-| React | Pending | | | |
-| Testing | Pending | | | |
+## 2. When does a follow-up become due?
 
-## Interview preparation
+[Code0 exchange](evidence/follow-ups.jpg) · [Analytics](../src/analytics.js) · [Date tests](../test/analytics.test.js)
 
-Be ready to demonstrate how an account is authenticated, how the database query limits each write to its owner, why interview times are converted to UTC, and how you ruled out a frontend-only authorization check. Pick one real Code0 suggestion and explain the test that informed your decision.
+Code0 proposed December 26 as the reset date. One fixture records a contact that day. Another records a return from Online Assessment to Applied at 23:45 local time, after an older contact. The test supplies the local date directly to `insights`. Neither fixture appears on January 1. Each appears with seven days elapsed on January 2.
+
+All three analytics tests passed in both time zones. To reproduce in PowerShell, run these commands in a new terminal at the project root.
+
+```powershell
+$env:TZ = 'Asia/Kolkata'
+node --test test/analytics.test.js
+$env:TZ = 'America/New_York'
+node --test test/analytics.test.js
+```
+
+## 3. Does logout affect a second login?
+
+[Code0 exchange](evidence/sessions.jpg) · [Session handling](../server/app.js) · [Integration tests](../test/api.test.js)
+
+Code0 proposed two independent agents and replaying the original cookie. The test verifies the two signed tokens have different IDs and both sessions initially work. After logout, replaying the first cookie gives 401 while the second session still gets 200. The database contains only the first ID of the pair in the revocation collection. All assertions passed.
+
+## Reproduce the checks
+
+After [setup](../README.md), run `npm test` from the project root. All 17 tests passed locally, including the three additions. The integration tests use a temporary MongoDB database. No application behavior needed to change.

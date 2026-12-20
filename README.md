@@ -92,12 +92,12 @@ The API returns a JSON message with 400 for invalid input, 401 for missing or in
 
 ## Verification
 
-- `npm test` runs ten Supertest integration tests with isolated MongoDB and four reminder and analytics tests. These include file isolation and deletion, saved goals, authentication, validation, competing writes, history, conversions and date boundaries.
+- `npm test` runs twelve Supertest integration tests with isolated MongoDB and five reminder and analytics tests. These include file isolation and deletion, saved goals, authentication, validation, competing writes, history, conversions and date boundaries.
 - `npm run test:browser` builds the frontend and runs a Playwright workflow in installed Google Chrome with a temporary database. It covers account flows, CRUD, scheduling, search, chart controls, reminders, CSV escaping, board moves, dark mode and layout widths from 320 to 1280 pixels.
 - Import the [Postman collection](docs/HireTrack.postman_collection.json) and run all 12 requests in order with cookie handling enabled. It creates a random test user and deletes its sample application. The test account remains in that database. Run it against a development database only.
 - `npm run build` builds the frontend into `dist`. `npm audit` reviews the dependencies in the project lockfile.
 
-Local verification passed all fourteen tests, the browser workflow and thirteen Postman assertions across twelve requests using Newman. The browser workflow caught an early production bundle startup error. Lazy-loading the dashboard charts removed the circular import. The [GitHub Actions workflow](.github/workflows/checks.yml) runs the tests and builds the frontend for the browser check on pushes and pull requests.
+Local verification passed all seventeen tests, the browser workflow and thirteen Postman assertions across twelve requests using Newman. The browser workflow caught an early production bundle startup error. Lazy-loading the dashboard charts removed the circular import. The [GitHub Actions workflow](.github/workflows/checks.yml) runs the tests and builds the frontend for the browser check on pushes and pull requests.
 
 ## Use another MongoDB instance or prepare a deployment
 
@@ -111,6 +111,12 @@ Copy `.env.example` to `.env` locally, or configure environment variables on the
 
 ## AI development experience
 
-Codex assisted with implementation, refactoring and automated tests. Code0 is installed. Its development sessions and independent review notes are pending. The [Code0 worksheet](docs/CODE0.md) lists proposed tasks and the evidence to record for each one. The screenshots above show fictional application data.
+Codex assisted with implementation and operated the Code0 extension in VS Code using its Copilot provider. Code0 proposed three regression checks. Codex checked the suggestions against the source, implemented the tests and ran them locally. The [review log](docs/CODE0.md) includes the prompts, responses and reproduction steps.
+
+| Code0 activity | Verification and outcome |
+| --- | --- |
+| [Concurrent edit and delete](docs/evidence/race.jpg) | Kept the one-winner test. Corrected the suggested status codes using the Express routes and checked the final MongoDB record. |
+| [Year-end follow-ups](docs/evidence/follow-ups.jpg) | Tested both reset rules with fixed dates. Day six stayed hidden and day seven appeared in both time zones tested. |
+| [Logout isolation](docs/evidence/sessions.jpg) | Replayed a logged-out cookie and checked both session IDs in MongoDB. Only the logged-out session was revoked. |
 
 Inter is bundled under the [SIL Open Font License](public/Inter-LICENSE.txt). Selected company icon paths in `src/icons.json` come from [Simple Icons](https://simpleicons.org/) v16.41.0. Company marks identify sample employers and belong to their respective owners.
